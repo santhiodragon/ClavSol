@@ -1,0 +1,151 @@
+import Link from "next/link";
+import { BotaoConfirmar } from "@/components/BotaoConfirmar";
+import { dataCurta, dataPorExtenso } from "@/lib/datas";
+import type { Bloqueio, Evento } from "@/lib/tipos";
+import { excluirBloqueio } from "./actions";
+import { Calendario } from "./Calendario";
+import { CartaoEvento } from "./CartaoEvento";
+import { SeloAgenda } from "./SeloAgenda";
+
+export type DadosAgenda = {
+  primeiroNome: string;
+  atualizadaEm: string | null;
+  mes: string;
+  hoje: string;
+  diaSelecionado: string | null;
+  eventosDoMes: Evento[];
+  bloqueiosDoMes: Bloqueio[];
+  proximos: Evento[];
+  nomesCidades: Record<number, string>;
+};
+
+// Tela da agenda (só exibe; quem busca os dados é a page.tsx)
+export function VisaoAgenda(d: DadosAgenda) {
+  const eventosDoDia = d.diaSelecionado
+    ? d.eventosDoMes.filter((e) => e.data === d.diaSelecionado)
+    : [];
+  const bloqueiosDoDia = d.diaSelecionado
+    ? d.bloqueiosDoMes.filter(
+        (b) => b.data_inicio <= d.diaSelecionado! && b.data_fim >= d.diaSelecionado!,
+      )
+    : [];
+  const cidade = (id: number | null) => (id ? d.nomesCidades[id] : null);
+
+  return (
+    <>
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <p className="text-sm text-suave">Olá, {d.primeiroNome}</p>
+          <h1 className="mt-1 text-3xl font-bold">Sua agenda</h1>
+        </div>
+        <Link
+          href={`/agenda/novo?data=${d.diaSelecionado ?? d.hoje}`}
+          className="rounded-2xl bg-destaque px-4 py-3 text-sm font-semibold text-sobre-destaque hover:bg-destaque-forte"
+        >
+          + Show
+        </Link>
+      </div>
+
+      <div className="mt-6">
+        <SeloAgenda atualizadaEm={d.atualizadaEm} />
+      </div>
+
+      <div className="mt-4">
+        <Calendario
+          mes={d.mes}
+          hoje={d.hoje}
+          diaSelecionado={d.diaSelecionado}
+          eventos={d.eventosDoMes}
+          bloqueios={d.bloqueiosDoMes}
+        />
+      </div>
+
+      {/* Detalhes do dia escolhido */}
+      {d.diaSelecionado ? (
+        <section className="mt-6" aria-live="polite">
+          <h2 className="text-lg font-semibold first-letter:uppercase">
+            {dataPorExtenso(d.diaSelecionado)}
+          </h2>
+
+          <div className="mt-3 space-y-3">
+            {eventosDoDia.map((evento) => (
+              <CartaoEvento key={evento.id} evento={evento} nomeCidade={cidade(evento.cidade_id)} />
+            ))}
+
+            {bloqueiosDoDia.map((b) => (
+              <div
+                key={b.id}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-borda bg-borda/40 p-4"
+              >
+                <div className="text-sm">
+                  <p className="font-semibold">Bloqueado{b.motivo ? ` · ${b.motivo}` : ""}</p>
+                  <p className="text-suave">
+                    {b.data_inicio === b.data_fim
+                      ? "Só este dia"
+                      : `${dataCurta(b.data_inicio)} até ${dataCurta(b.data_fim)}`}
+                  </p>
+                </div>
+                <form action={excluirBloqueio}>
+                  <input type="hidden" name="id" value={b.id} />
+                  <input type="hidden" name="dia" value={d.diaSelecionado!} />
+                  <BotaoConfirmar
+                    pergunta="Desbloquear? Você volta a aparecer nas buscas nesses dias."
+                    className="rounded-xl border border-borda px-3 py-2 text-sm hover:border-suave"
+                  >
+                    Desbloquear
+                  </BotaoConfirmar>
+                </form>
+              </div>
+            ))}
+
+            {eventosDoDia.length === 0 && bloqueiosDoDia.length === 0 && (
+              <p className="rounded-2xl border border-dashed border-borda p-4 text-sm text-suave">
+                Dia livre: você aparece nas buscas para esta data.
+              </p>
+            )}
+          </div>
+
+          <div className="mt-3 flex gap-3">
+            <Link
+              href={`/agenda/novo?data=${d.diaSelecionado}`}
+              className="flex-1 rounded-2xl border border-borda px-4 py-3 text-center text-sm font-medium hover:border-suave"
+            >
+              + Show neste dia
+            </Link>
+            {bloqueiosDoDia.length === 0 && (
+              <Link
+                href={`/agenda/bloquear?data=${d.diaSelecionado}`}
+                className="flex-1 rounded-2xl border border-borda px-4 py-3 text-center text-sm font-medium hover:border-suave"
+              >
+                Bloquear dia
+              </Link>
+            )}
+          </div>
+        </section>
+      ) : (
+        <p className="mt-6 text-sm text-suave">Toque num dia para ver os detalhes.</p>
+      )}
+
+      {/* Próximos shows */}
+      <section className="mt-10">
+        <h2 className="text-lg font-semibold">Próximos shows</h2>
+        {d.proximos.length > 0 ? (
+          <div className="mt-3 space-y-3">
+            {d.proximos.map((evento) => (
+              <CartaoEvento
+                key={evento.id}
+                evento={evento}
+                nomeCidade={cidade(evento.cidade_id)}
+                mostrarData
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-3 rounded-2xl border border-dashed border-borda p-4 text-sm text-suave">
+            Nenhum show marcado. Toque em <strong>+ Show</strong> para adicionar o primeiro.
+          </p>
+        )}
+      </section>
+    </>
+  );
+}

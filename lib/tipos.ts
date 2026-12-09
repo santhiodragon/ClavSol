@@ -1,0 +1,46 @@
+// Formatos dos dados que vêm do banco
+
+export type Cidade = { id: number; nome: string; uf: string };
+
+export type Instrumento = { id: number; nome: string };
+
+export type Perfil = {
+  id: string;
+  nome: string;
+  foto_url: string | null;
+  whatsapp: string | null;
+  cidade_id: number | null;
+  raio_km: number;
+  onboarding_completo: boolean;
+  aceitou_termos_em: string | null;
+  agenda_atualizada_em: string | null;
+  codigo_convite: string;
+};
+
+export type MeuPerfil = Perfil & {
+  instrumento_ids: number[];
+  cidade_nome: string | null;
+  instrumento_nomes: string[];
+};
+
+export type StatusEvento = "confirmado" | "pendente" | "cancelado";
+
+export type Evento = {
+  id: string;
+  titulo: string;
+  data: string; // "AAAA-MM-DD"
+  hora_inicio: string | null; // "21:00:00"
+  hora_fim: string | null;
+  local: string | null;
+  cidade_id: number | null;
+  cache_centavos: number | null;
+  status: StatusEvento;
+  observacoes: string | null;
+};
+
+export type Bloqueio = {
+  id: string;
+  data_inicio: string;
+  data_fim: string;
+  motivo: string | null;
+};

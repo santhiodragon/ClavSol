@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { BotaoConvidar } from "@/components/BotaoConvidar";
+import { obterMeuPerfil } from "@/lib/dados";
+import { formatarWhatsApp } from "@/lib/whatsapp";
+import { sair } from "./actions";
+import { ExcluirConta } from "./ExcluirConta";
+
+// MEU PERFIL — dados, convite, sair e excluir conta
+export default async function MeuPerfilPagina() {
+  const perfil = await obterMeuPerfil();
+
+  return (
+    <>
+      <div className="flex items-center gap-4">
+        {perfil.foto_url ? (
+          // Foto da conta Google
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={perfil.foto_url}
+            alt=""
+            width={72}
+            height={72}
+            referrerPolicy="no-referrer"
+            className="h-18 w-18 rounded-full border border-borda object-cover"
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className="flex h-18 w-18 items-center justify-center rounded-full bg-cartao text-2xl font-bold text-destaque"
+          >
+            {perfil.nome.charAt(0).toUpperCase()}
+          </div>
+        )}
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl font-bold">{perfil.nome}</h1>
+          <p className="text-suave">{perfil.instrumento_nomes.join(" · ")}</p>
+        </div>
+      </div>
+
+      <dl className="mt-8 divide-y divide-borda rounded-2xl border border-borda bg-cartao">
+        <Linha rotulo="Cidade" valor={perfil.cidade_nome ?? "—"} />
+        <Linha rotulo="Topa ir até" valor={`${perfil.raio_km} km`} />
+        <Linha rotulo="WhatsApp" valor={perfil.whatsapp ? formatarWhatsApp(perfil.whatsapp) : "—"} />
+      </dl>
+
+      <Link
+        href="/onboarding?editar=1"
+        className="mt-4 block rounded-2xl border border-borda px-5 py-4 text-center text-base font-medium hover:border-suave"
+      >
+        Editar perfil
+      </Link>
+
+      <section className="mt-10">
+        <h2 className="text-lg font-semibold">Traga sua galera</h2>
+        <p className="mt-1 text-sm leading-relaxed text-suave">
+          A busca fica melhor quanto mais músicos da região estiverem aqui.
+        </p>
+        <div className="mt-4">
+          <BotaoConvidar codigo={perfil.codigo_convite} />
+        </div>
+      </section>
+
+      <section className="mt-12 space-y-6 border-t border-borda pt-8">
+        <form action={sair}>
+          <button
+            type="submit"
+            className="w-full rounded-2xl border border-borda px-5 py-4 text-base font-medium hover:border-suave"
+          >
+            Sair
+          </button>
+        </form>
+        <Link href="/privacidade" className="block text-sm text-suave underline underline-offset-2">
+          Termos e Política de Privacidade
+        </Link>
+        <ExcluirConta />
+      </section>
+    </>
+  );
+}
+
+function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
+  return (
+    <div className="flex justify-between gap-4 px-5 py-4">
+      <dt className="text-suave">{rotulo}</dt>
+      <dd className="text-right font-medium">{valor}</dd>
+    </div>
+  );
+}

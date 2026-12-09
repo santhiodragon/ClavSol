@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/* Paleta do app: "palco à noite" — fundo escuro e destaque âmbar */
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --color-fundo: #0f0d0b;
+  --color-cartao: #1a1714;
+  --color-borda: #2e2925;
+  --color-texto: #f5efe6;
+  --color-suave: #a89f94;
+  --color-destaque: #f5b83d;
+  --color-destaque-forte: #ffcb5c;
+  --color-sobre-destaque: #1a1208;
+  --color-perigo: #f87171;
+  --color-livre: #4ade80;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-fundo);
+  color: var(--color-texto);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Foco visível para quem navega pelo teclado (acessibilidade) */
+:focus-visible {
+  outline: 2px solid var(--color-destaque);
+  outline-offset: 2px;
+}
