@@ -6,8 +6,11 @@ import { createServerClient } from "@supabase/ssr";
 import { supabaseConfig } from "@/lib/env";
 
 export async function criarClienteServidor() {
-  const { url, chavePublica } = supabaseConfig();
+  // Ler os cookies primeiro marca a página como "gerada na hora" (nunca
+  // pré-gerada no build). Assim, mesmo sem as chaves configuradas, o build
+  // passa e o erro só aparece ao abrir a página, com a mensagem clara.
   const cookieStore = await cookies();
+  const { url, chavePublica } = supabaseConfig();
 
   return createServerClient(url, chavePublica, {
     cookies: {
