@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-// >>> TROQUE pelo seu e-mail de contato antes de lançar <<<
-const EMAIL_CONTATO = "contato@seudominio.com.br";
+// E-mail de contato exibido na página de privacidade
+const EMAIL_CONTATO = "santhi.oltramari@hotmail.com";
 const ATUALIZADO_EM = "dezembro de 2026";
 
 export const metadata = { title: "Termos e Privacidade — Tá Livre?" };
