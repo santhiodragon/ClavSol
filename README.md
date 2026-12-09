@@ -33,7 +33,7 @@ Separe 1 a 2 horas para fazer tudo com calma na primeira vez.
 1. No menu da esquerda, abra **SQL Editor** → **New query**.
 2. Abra o arquivo `supabase/migrations/001_inicial.sql` deste projeto, copie **todo** o conteúdo e cole lá.
 3. Clique em **Run**. Deve aparecer "Success. No rows returned".
-   Depois faça o mesmo com `supabase/migrations/002_excluir_minha_conta.sql`.
+   Depois faça o mesmo com `002_excluir_minha_conta.sql` e `003_permissoes_agenda.sql`, nessa ordem.
 4. Confira em **Table Editor**: devem existir as tabelas `cidades`, `instrumentos`, `perfis`, `eventos`, entre outras.
 
 > Rode esse SQL **uma vez só**. Se rodar de novo, dá erro de "already exists", e isso não estraga nada.

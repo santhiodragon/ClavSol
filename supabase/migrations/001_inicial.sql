@@ -397,6 +397,9 @@ grant update (nome, whatsapp, cidade_id, raio_km, estilos, videos, bio,
 revoke all on public.cidades, public.instrumentos from authenticated;
 grant select on public.cidades, public.instrumentos to authenticated;
 
+-- Eventos e bloqueios: o RLS limita cada usuário aos próprios registros
+grant select, insert, update, delete on public.eventos, public.bloqueios to authenticated;
+
 -- Instrumentos do músico: ler, adicionar e remover
 revoke all on public.perfil_instrumentos from authenticated;
 grant select, insert, delete on public.perfil_instrumentos to authenticated;
