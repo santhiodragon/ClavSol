@@ -6,6 +6,7 @@ import { Logo } from "@/components/Logo";
 // uma frase e o botão.
 export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
   const params = await searchParams;
+  const convidado = typeof params.convite === "string" && /^[0-9a-f]{8}$/.test(params.convite);
   const mensagem =
     params.erro === "login"
       ? "O login não foi concluído. Tente de novo."
@@ -55,6 +56,9 @@ export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
           <p role="status" className="mb-4 rounded-xl border border-borda bg-cartao p-3 text-center text-sm">
             {mensagem}
           </p>
+        )}
+        {convidado && !mensagem && (
+          <p className="mb-3 text-center text-sm text-destaque">🎸 Um amigo músico te chamou pra cá</p>
         )}
         <BotaoGoogle />
         <p className="mt-4 text-center text-xs leading-relaxed text-suave">

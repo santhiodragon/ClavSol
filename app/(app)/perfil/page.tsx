@@ -4,7 +4,7 @@ import { IconeInstagram } from "@/components/IconeInstagram";
 import { InstalarApp } from "@/components/InstalarApp";
 import { ListaVideos } from "@/components/ListaVideos";
 import { SeloMusico } from "@/components/SeloMusico";
-import { listarInstrumentos, obterMeuPerfil, obterSomInstrumento } from "@/lib/dados";
+import { listarInstrumentos, meusConvidados, obterMeuPerfil, obterSomInstrumento } from "@/lib/dados";
 import { linkInstagram } from "@/lib/instagram";
 import { formatarWhatsApp } from "@/lib/whatsapp";
 import { sair } from "./actions";
@@ -14,10 +14,11 @@ import { ExcluirConta } from "./ExcluirConta";
 
 // MEU PERFIL — dados, convite, sair e excluir conta
 export default async function MeuPerfilPagina() {
-  const [perfil, instrumentos, somInstrumento] = await Promise.all([
+  const [perfil, instrumentos, somInstrumento, convidados] = await Promise.all([
     obterMeuPerfil(),
     listarInstrumentos(),
     obterSomInstrumento(),
+    meusConvidados(),
   ]);
 
   return (
@@ -92,8 +93,14 @@ export default async function MeuPerfilPagina() {
       <section className="mt-10">
         <h2 className="text-lg font-semibold">Traga sua galera</h2>
         <p className="mt-1 text-sm leading-relaxed text-suave">
-          A busca fica melhor quanto mais músicos da região estiverem aqui.
+          A busca fica melhor quanto mais músicos da região estiverem aqui. Cada amigo que entrar pelo seu
+          link conta pra você.
         </p>
+        {convidados > 0 && (
+          <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-destaque/40 bg-destaque/10 px-3 py-1.5 text-sm text-destaque">
+            🎸 Você já trouxe {convidados} {convidados === 1 ? "músico" : "músicos"}
+          </p>
+        )}
         <div className="mt-4">
           <BotaoConvidar codigo={perfil.codigo_convite} />
         </div>

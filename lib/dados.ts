@@ -88,6 +88,13 @@ export const obterSomInstrumento = cache(async (): Promise<{ id: number | null; 
   return { id: null, nome: perfil.instrumento_nomes[0] || "Violão" };
 });
 
+// Quantos músicos a pessoa já trouxe pelo link de convite
+export async function meusConvidados(): Promise<number> {
+  const supabase = await criarClienteServidor();
+  const { data } = await supabase.rpc("meus_convidados");
+  return typeof data === "number" ? data : 0;
+}
+
 export const listarCidades = cache(async (): Promise<Cidade[]> => {
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.from("cidades").select("id, nome, uf").order("nome");

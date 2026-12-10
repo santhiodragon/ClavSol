@@ -11,6 +11,12 @@ export function BotaoGoogle() {
   async function entrar() {
     setCarregando(true);
     setErro(null);
+    // Veio pelo link de convite de alguém? Guarda o código até terminar o
+    // cadastro (lido no servidor ao salvar o perfil). Vale por 1 dia.
+    const convite = new URLSearchParams(window.location.search).get("convite");
+    if (convite && /^[0-9a-f]{8}$/.test(convite)) {
+      document.cookie = `convite=${convite}; Max-Age=86400; Path=/; SameSite=Lax; Secure`;
+    }
     // Na volta do Google, não repetir a abertura (ver app/layout.tsx)
     try {
       sessionStorage.setItem("pular-abertura", "1");

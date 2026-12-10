@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { ANO_MINIMO, MAX_VIDEOS, anoAtualSP, normalizarVideo } from "@/lib/experiencia";
 import { normalizarInstagram } from "@/lib/instagram";
@@ -132,6 +133,15 @@ export async function salvarOnboarding(
     })
     .eq("id", user.id);
   if (erroPerfil) return { erro: "Não foi possível salvar seu perfil. Tente de novo." };
+
+  // Entrou pelo link de convite de alguém? Registra quem convidou (o banco
+  // só aceita para conta nova e nunca troca quem já estava marcado)
+  const loja = await cookies();
+  const convite = loja.get("convite")?.value;
+  if (convite) {
+    if (/^[0-9a-f]{8}$/.test(convite)) await supabase.rpc("registrar_convite", { p_codigo: convite });
+    loja.delete("convite");
+  }
 
   revalidatePath("/", "layout");
   redirect("/agenda");
