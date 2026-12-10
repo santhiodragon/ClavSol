@@ -40,6 +40,15 @@ export type Evento = {
   cache_centavos: number | null;
   status: StatusEvento;
   observacoes: string | null;
+  recebido: boolean; // cachê já recebido
+  serie_id: string | null; // shows criados juntos com "repetir"
+};
+
+// Resumo do dinheiro (contador do cachê)
+export type ResumoFinanceiro = {
+  meses: { mes: string; total: number; shows: number }[]; // últimos 6 meses (confirmados)
+  maiorCache: number; // maior cachê confirmado no período
+  faltaReceber: { total: number; shows: number }; // shows já tocados e não recebidos
 };
 
 export type Bloqueio = {

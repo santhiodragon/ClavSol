@@ -13,8 +13,10 @@ import type {
   MeuPerfil,
   MusicoDisponivel,
   PerfilPublico,
+  ResumoFinanceiro,
   TipoMetrica,
 } from "@/lib/tipos";
+import { primeiroDia, somarMeses, ultimoDia } from "@/lib/datas";
 
 // Usuário logado (ou manda para /entrar). "cache" evita repetir a
 // consulta várias vezes na mesma página.
@@ -105,7 +107,48 @@ export const listarInstrumentos = cache(async (): Promise<Instrumento[]> => {
 // devolve os do próprio usuário; o filtro por perfil_id é reforço.
 // ---------------------------------------------------------------------
 const CAMPOS_EVENTO =
-  "id, titulo, data, hora_inicio, hora_fim, local, cidade_id, cache_centavos, status, observacoes";
+  "id, titulo, data, hora_inicio, hora_fim, local, cidade_id, cache_centavos, status, observacoes, recebido, serie_id";
+
+// Contador do cachê: total confirmado dos últimos 6 meses (até o mês da tela),
+// o maior cachê e quanto falta receber de shows que já aconteceram
+export async function resumoFinanceiro(mes: string, hoje: string): Promise<ResumoFinanceiro> {
+  const usuario = await obterUsuario();
+  const supabase = await criarClienteServidor();
+  const primeiroMes = somarMeses(mes, -5);
+  const [periodo, pendentes] = await Promise.all([
+    supabase
+      .from("eventos")
+      .select("data, cache_centavos")
+      .eq("perfil_id", usuario.id)
+      .eq("status", "confirmado")
+      .gte("data", primeiroDia(primeiroMes))
+      .lte("data", ultimoDia(mes)),
+    supabase
+      .from("eventos")
+      .select("cache_centavos")
+      .eq("perfil_id", usuario.id)
+      .eq("status", "confirmado")
+      .eq("recebido", false)
+      .lt("data", hoje)
+      .not("cache_centavos", "is", null),
+  ]);
+
+  const meses = Array.from({ length: 6 }, (_, i) => ({ mes: somarMeses(primeiroMes, i), total: 0, shows: 0 }));
+  let maiorCache = 0;
+  for (const e of (periodo.data ?? []) as { data: string; cache_centavos: number | null }[]) {
+    const alvo = meses.find((m) => e.data.startsWith(m.mes));
+    if (!alvo || e.cache_centavos === null) continue;
+    alvo.total += e.cache_centavos;
+    alvo.shows += 1;
+    maiorCache = Math.max(maiorCache, e.cache_centavos);
+  }
+  const lista = (pendentes.data ?? []) as { cache_centavos: number }[];
+  return {
+    meses,
+    maiorCache,
+    faltaReceber: { total: lista.reduce((s, e) => s + e.cache_centavos, 0), shows: lista.length },
+  };
+}
 
 // Eventos entre duas datas (inclusive), em ordem de data e horário
 export async function listarEventos(inicio: string, fim: string): Promise<Evento[]> {

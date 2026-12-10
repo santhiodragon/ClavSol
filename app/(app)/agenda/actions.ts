@@ -117,6 +117,18 @@ export async function excluirEvento(formData: FormData) {
   voltarParaODia(ehDataValida(dia) ? dia : hojeSP());
 }
 
+// "Já recebi o cachê" (contador do cachê)
+export async function marcarRecebido(id: string, recebido: boolean) {
+  const { supabase, user } = await usuarioLogado();
+  if (!z.uuid().safeParse(id).success) return;
+  await supabase
+    .from("eventos")
+    .update({ recebido: recebido === true })
+    .eq("id", id)
+    .eq("perfil_id", user.id);
+  revalidatePath("/", "layout");
+}
+
 // ---------------------------------------------------------------------
 // BLOQUEIOS ("não pego freela nesses dias")
 // ---------------------------------------------------------------------

@@ -79,6 +79,11 @@ export function gradeDoMes(mes: string): (string | null)[][] {
 const formatador = (opcoes: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", ...opcoes });
 
+// "dez"
+export function mesCurto(mes: string): string {
+  return formatador({ month: "short" }).format(paraData(`${mes}-01`)).replace(".", "");
+}
+
 // "dezembro de 2026"
 export function nomeDoMes(mes: string): string {
   return formatador({ month: "long", year: "numeric" }).format(paraData(`${mes}-01`));

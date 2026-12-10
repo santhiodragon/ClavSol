@@ -6,7 +6,7 @@ import { InstalarApp } from "@/components/InstalarApp";
 import { showConfirmado, showPendente } from "@/lib/sons";
 import { BotaoConfirmar } from "@/components/BotaoConfirmar";
 import { dataCurta, dataPorExtenso, nomeDoMes } from "@/lib/datas";
-import type { Bloqueio, Evento } from "@/lib/tipos";
+import type { Bloqueio, Evento, ResumoFinanceiro } from "@/lib/tipos";
 import { excluirBloqueio } from "./actions";
 import { CacheDoMes } from "./CacheDoMes";
 import { Calendario } from "./Calendario";
@@ -24,6 +24,7 @@ export type DadosAgenda = {
   bloqueiosDoMes: Bloqueio[];
   proximos: Evento[];
   nomesCidades: Record<number, string>;
+  resumo: ResumoFinanceiro; // contador do cachê
 };
 
 // Tela da agenda (só exibe; quem busca os dados é a page.tsx).
@@ -97,7 +98,7 @@ export function VisaoAgenda(props: DadosAgenda) {
 
       {/* Quanto você vai ganhar no mês (soma automática dos cachês) */}
       <div className="mt-3 empty:hidden">
-        <CacheDoMes eventos={d.eventosDoMes} nomeMes={nomeDoMes(d.mes)} />
+        <CacheDoMes eventos={d.eventosDoMes} nomeMes={nomeDoMes(d.mes)} mes={d.mes} hoje={d.hoje} resumo={d.resumo} />
       </div>
 
       {/* Detalhes do dia escolhido */}
