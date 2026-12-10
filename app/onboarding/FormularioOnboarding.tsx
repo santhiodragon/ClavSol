@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { IconeInstrumento } from "@/components/IconeInstrumento";
 import type { Cidade, Instrumento, MeuPerfil } from "@/lib/tipos";
 import { mascararWhatsApp, normalizarWhatsApp } from "@/lib/whatsapp";
 import { salvarOnboarding, type EstadoFormulario } from "./actions";
@@ -105,7 +106,7 @@ export function FormularioOnboarding({ perfil, cidades, instrumentos, editando }
       <fieldset className={passo === 0 ? "mt-8" : "hidden"}>
         <legend className="text-3xl font-bold">O que você toca?</legend>
         <p className="mt-2 text-suave">Escolha até 5. É por isso que vão te achar.</p>
-        <div className="mt-6 flex flex-wrap gap-2">
+        <div className="mt-6 grid grid-cols-3 gap-2.5">
           {instrumentos.map((instrumento) => {
             const ativo = selecionados.includes(instrumento.id);
             return (
@@ -114,13 +115,14 @@ export function FormularioOnboarding({ perfil, cidades, instrumentos, editando }
                 type="button"
                 aria-pressed={ativo}
                 onClick={() => alternarInstrumento(instrumento.id)}
-                className={`rounded-full border px-4 py-2.5 text-base transition ${
+                className={`flex flex-col items-center justify-center gap-2 rounded-2xl border px-1 pb-3 pt-4 text-center text-sm transition ${
                   ativo
-                    ? "border-destaque bg-destaque font-semibold text-sobre-destaque"
-                    : "border-borda bg-cartao hover:border-suave"
+                    ? "border-destaque bg-destaque/10 font-semibold text-destaque"
+                    : "border-borda bg-cartao text-texto hover:border-suave"
                 }`}
               >
-                {instrumento.nome}
+                <IconeInstrumento nome={instrumento.nome} className="h-12 w-12" />
+                <span className="leading-tight">{instrumento.nome}</span>
               </button>
             );
           })}

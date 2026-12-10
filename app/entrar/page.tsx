@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BotaoGoogle } from "@/components/BotaoGoogle";
+import { Logo } from "@/components/Logo";
 
 // Página de entrada (quem não está logado cai aqui)
 export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
@@ -14,8 +15,8 @@ export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pb-10 pt-16">
       <div className="flex-1">
-        <p className="text-sm font-medium uppercase tracking-[0.2em] text-destaque">Tá Livre?</p>
-        <h1 className="mt-4 text-4xl font-bold leading-tight">
+        <Logo className="-ml-[0.18em] items-start text-[40px]" />
+        <h1 className="mt-10 text-4xl font-bold leading-tight">
           O batera furou?
           <br />
           Ache outro em 30 segundos.

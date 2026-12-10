@@ -2,6 +2,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { BotaoConvidar } from "@/components/BotaoConvidar";
 import { CampoHorario } from "@/components/CampoHorario";
+import { IconeInstrumento } from "@/components/IconeInstrumento";
 import {
   buscarDisponiveis,
   listarCidades,
@@ -87,21 +88,28 @@ export default async function Buscar({ searchParams }: PageProps<"/buscar">) {
         key={`${instrumentoId}-${data}-${horaInicio}-${horaFim}-${cidade?.id}-${raio}`}
         action="/buscar"
         className="mt-6 space-y-4 rounded-2xl border border-borda bg-cartao/40 p-4">
-        <div>
-          <label htmlFor="instrumento" className="block text-sm font-medium">
-            Instrumento
-          </label>
-          <select id="instrumento" name="instrumento" defaultValue={instrumento?.id ?? ""} required className={campo}>
-            <option value="" disabled>
-              Escolha…
-            </option>
-            {instrumentos.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.nome}
-              </option>
+        <fieldset>
+          <legend className="text-sm font-medium">Quem você procura?</legend>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {instrumentos.map((i, posicao) => (
+              <label
+                key={i.id}
+                className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-borda bg-cartao px-1 pb-2.5 pt-3 text-center text-sm transition hover:border-suave has-[:checked]:border-destaque has-[:checked]:bg-destaque/10 has-[:checked]:font-semibold has-[:checked]:text-destaque has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-destaque"
+              >
+                <input
+                  type="radio"
+                  name="instrumento"
+                  value={i.id}
+                  defaultChecked={i.id === instrumento?.id}
+                  required={posicao === 0}
+                  className="sr-only"
+                />
+                <IconeInstrumento nome={i.nome} className="h-10 w-10" />
+                <span className="leading-tight">{i.nome}</span>
+              </label>
             ))}
-          </select>
-        </div>
+          </div>
+        </fieldset>
 
         <div>
           <label htmlFor="data" className="block text-sm font-medium">
