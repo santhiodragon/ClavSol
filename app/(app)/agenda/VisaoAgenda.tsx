@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AtivarAvisos } from "@/components/AtivarAvisos";
 import { InstalarApp } from "@/components/InstalarApp";
 import { showConfirmado, showPendente } from "@/lib/sons";
 import { BotaoConfirmar } from "@/components/BotaoConfirmar";
@@ -63,9 +64,11 @@ export function VisaoAgenda(props: DadosAgenda) {
 
   return (
     <>
-      {/* Convite para instalar o app (some se já estiver instalado) */}
-      <div className="mb-6 empty:hidden">
+      {/* Convite para instalar o app (some se já estiver instalado) e,
+          depois, para ligar os avisos no celular */}
+      <div className="mb-6 space-y-3 empty:hidden">
         <InstalarApp variante="destaque" />
+        <AtivarAvisos variante="destaque" />
       </div>
 
       <div className="flex items-end justify-between gap-4">

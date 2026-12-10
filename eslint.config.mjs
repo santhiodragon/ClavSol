@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Servidor de avisos (roda no Supabase, em Deno)
+    "supabase/functions/**",
   ]),
 ]);
 

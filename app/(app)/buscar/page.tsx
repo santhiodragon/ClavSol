@@ -10,8 +10,9 @@ import {
   obterMeuPerfil,
   registrarMetricaDepois,
 } from "@/lib/dados";
-import { dataCurta, ehDataValida, ehHoraValida, faixaHorario, hojeSP } from "@/lib/datas";
+import { dataCurta, ehDataValida, ehHoraValida, faixaHorario, hojeSP, somarDias } from "@/lib/datas";
 import { CartaoMusico } from "./CartaoMusico";
+import { ChamadaUrgente } from "./ChamadaUrgente";
 
 // Distâncias oferecidas no filtro (km)
 const RAIOS = [10, 20, 40, 60, 100, 150];
@@ -78,6 +79,24 @@ export default async function Buscar({ searchParams }: PageProps<"/buscar">) {
         ...(horaFim ? { fim: horaFim } : {}),
       })}`
     : "";
+
+  // Chamada urgente: evento em até 2 dias tem prioridade
+  const urgente = data <= somarDias(hoje, 2);
+  const chamada = podeBuscar && resultados.length > 0 && (
+    <ChamadaUrgente
+      key={contexto}
+      filtros={{
+        instrumento_id: instrumentoId,
+        data,
+        cidade_id: cidade!.id,
+        raio_km: raio,
+        hora_inicio: horaInicio,
+        hora_fim: horaFim,
+      }}
+      quantos={resultados.length}
+      urgente={urgente}
+    />
+  );
 
   return (
     <>
@@ -188,9 +207,12 @@ export default async function Buscar({ searchParams }: PageProps<"/buscar">) {
 
           {resultados.length > 0 ? (
             <div className="mt-4 space-y-3">
+              {/* Em cima da hora, a chamada vem primeiro */}
+              {urgente && chamada}
               {resultados.map((musico) => (
                 <CartaoMusico key={musico.id} musico={musico} contexto={contexto} />
               ))}
+              {!urgente && <div className="pt-2">{chamada}</div>}
               <p className="pt-2 text-center text-xs text-suave">
                 Primeiro aparece quem atualizou a agenda nos últimos 14 dias.
               </p>

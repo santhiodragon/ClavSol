@@ -31,6 +31,9 @@ export default function Privacidade() {
             instrumentos, ano em que começou a tocar e links de vídeos (opcionais).</li>
           <li>Sua agenda: eventos (data, horário, local, cachê, observações) e períodos bloqueados.</li>
           <li>Uso do app: buscas feitas e cliques para chamar músicos, para melhorarmos o serviço.</li>
+          <li>Avisos no celular (só se você ligar): um código do seu navegador que permite mandar os
+            avisos. Desligue quando quiser em Perfil; ele é apagado na hora. Também registramos as
+            chamadas urgentes que você faz (data, instrumento e cidade), para o limite diário.</li>
         </ul>
       </Secao>
 
@@ -47,6 +50,11 @@ export default function Privacidade() {
             horário, cachê, observações), o motivo dos seus bloqueios nem suas preferências (como o
             instrumento do som de show confirmado).
           </li>
+          <li>
+            <strong>Chamada urgente:</strong> quando alguém faz uma chamada e você está livre naquela
+            data, você recebe um aviso com o primeiro nome da pessoa, o instrumento, a data e a cidade.
+            Quem chamou não fica sabendo quem recebeu.
+          </li>
           <li>Visitantes sem login não veem nenhum dado.</li>
           <li>Não vendemos nem compartilhamos seus dados com anunciantes.</li>
         </ul>
@@ -61,7 +69,8 @@ export default function Privacidade() {
 
       <Secao titulo="5. Onde ficam os dados">
         Os dados ficam em servidores de nuvem dos nossos fornecedores de infraestrutura (Supabase
-        e Vercel), que podem estar fora do Brasil, com proteções de segurança como criptografia em
+        e Vercel; os avisos no celular passam pelo serviço de avisos do seu navegador, como Google
+        ou Apple, sempre criptografados), que podem estar fora do Brasil, com proteções de segurança como criptografia em
         trânsito e controle de acesso por usuário.
       </Secao>
 
