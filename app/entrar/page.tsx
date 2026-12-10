@@ -2,7 +2,8 @@ import Link from "next/link";
 import { BotaoGoogle } from "@/components/BotaoGoogle";
 import { Logo } from "@/components/Logo";
 
-// Página de entrada (quem não está logado cai aqui)
+// Página de entrada (quem não está logado cai aqui). Minimalista: a logo,
+// uma frase e o botão.
 export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
   const params = await searchParams;
   const mensagem =
@@ -13,27 +14,18 @@ export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
         : null;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pb-10 pt-16">
-      <div className="flex-1">
-        <Logo className="-ml-[0.18em] items-start text-[40px]" />
-        <h1 className="mt-10 text-4xl font-bold leading-tight">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pb-10">
+      <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <h1 className="sr-only">Tá Livre? — o melhor amigo do músico</h1>
+        <Logo className="text-[clamp(44px,15vw,60px)]" />
+        <p className="mt-12 text-lg leading-snug">
           O batera furou?
           <br />
-          Ache outro em 30 segundos.
-        </h1>
-        <p className="mt-5 text-lg leading-relaxed text-suave">
-          Sua agenda de shows organizada, e os músicos da região mostrando quem está livre em
-          cada data. De graça.
+          <span className="text-suave">Ache outro em 30 segundos.</span>
         </p>
-
-        <ul className="mt-10 space-y-4 text-base">
-          <Item>Marque seus shows e veja o mês inteiro de relance.</Item>
-          <Item>Procure por instrumento, data e distância.</Item>
-          <Item>Chame no WhatsApp com a mensagem já escrita.</Item>
-        </ul>
       </div>
 
-      <div className="mt-12">
+      <div>
         {mensagem && (
           <p role="status" className="mb-4 rounded-xl border border-borda bg-cartao p-3 text-center text-sm">
             {mensagem}
@@ -49,14 +41,5 @@ export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
         </p>
       </div>
     </main>
-  );
-}
-
-function Item({ children }: { children: React.ReactNode }) {
-  return (
-    <li className="flex gap-3">
-      <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-destaque" />
-      <span>{children}</span>
-    </li>
   );
 }

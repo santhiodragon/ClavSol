@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { criarSomBaixo } from "@/lib/somBaixo";
 
-// Abertura "Corda": uma corda dourada é tocada, vibra e se abre nas 5 linhas
-// da pauta; o nome entra em foco e a clave é escrita como uma assinatura.
+// Abertura "Corda": uma corda dourada é tocada (o baixão), vibra e se abre
+// em 5 linhas, como cordas de harpa, que viram a pauta; o nome entra em foco e a clave é escrita como uma assinatura.
 // Na saída, a pauta volta a ser uma corda e a tela se abre como uma cortina.
 //
 // - Toca toda vez que o site é aberto (navegar dentro do app não repete).
@@ -27,6 +27,13 @@ const janela = (t: number, ini: number, dur: number) => limitar((t - ini) / dur)
 const suave = (x: number) => 1 - Math.pow(1 - x, 3);
 const suaveDupla = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const mix = (a: number, b: number, x: number) => a + (b - a) * x;
+// Mola: passa um pouquinho do ponto e volta (as linhas "assentam" na pauta)
+const mola = (x: number) => (x <= 0 ? 0 : 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2));
+// Dourado da corda → cor do texto (a pauta, depois de aberta)
+const DOURADO = [245, 184, 61];
+const CREME = [245, 239, 230];
+const corEntre = (x: number) =>
+  `rgb(${DOURADO.map((d, i) => Math.round(mix(CREME[i], d, x))).join(",")})`;
 
 // Corda presa nas pontas vibrando (onda estacionária)
 function corda(x0: number, x1: number, y: number, amp: number, fase: number) {
@@ -109,20 +116,24 @@ export function Abertura() {
       const nasce = suave(janela(t, 0.1, 0.55)); // corda nasce do centro
       const vib = t > 0.55 ? 9 * Math.exp(-(t - 0.55) * 3.2) : 0; // vibração amortecida
       const vibToque = t > belisco ? 4 * Math.exp(-(t - belisco) * 3) : 0; // pauta tocada
-      const abre = suaveDupla(janela(t, 1.05, 0.7)); // vira 5 linhas
       const junta = suaveDupla(janela(t, 3.85, 0.45)); // volta a ser 1 linha
       const estica = suaveDupla(janela(t, 4.15, 0.35)); // corda vai até as bordas
       const cortina = suaveDupla(janela(t, 4.3, 0.7)); // tela se abre
 
       const meia = mix(mix(0, g.meia, nasce), g.meiaTela, estica);
-      const dourado = limitar(1 - abre + junta);
+      // A corda se abre em 5 (as de fora saem por último), cada linha vibrando
+      // como uma corda de harpa, e só depois o dourado vira a pauta discreta
+      const dourado = limitar(1 - suaveDupla(janela(t, 1.9, 0.8)) + junta);
+      const vibAbre = t > 1.0 ? 3.2 * Math.exp(-(t - 1.0) * 2.6) : 0;
       linhas.forEach((p, i) => {
+        const distancia = Math.abs(i - 2);
+        const abre = mola(janela(t, 1.0 + distancia * 0.07, 0.85));
         const y = mix(g.cy, g.cy + (i - 2) * g.espaco, abre * (1 - junta));
-        const amp = (vib * (1 - abre) + vibToque) * (i % 2 ? -1 : 1);
-        p.setAttribute("d", corda(g.cx - meia, g.cx + meia, y, amp, t * 55 + i));
-        p.setAttribute("stroke", dourado > 0.5 ? "var(--color-destaque)" : "var(--color-texto)");
+        const amp = (vib * (1 - limitar(abre)) + vibAbre * (distancia ? 1 : 0.5) + vibToque) * (i % 2 ? -1 : 1);
+        p.setAttribute("d", corda(g.cx - meia, g.cx + meia, y, amp, t * (52 + i * 7) + i));
+        p.setAttribute("stroke", corEntre(dourado));
         p.setAttribute("stroke-width", String(mix(1, 1.6, dourado)));
-        p.style.opacity = String(mix(0.16, 0.9, dourado) * (nasce > 0 ? 1 : 0) * (1 - cortina));
+        p.style.opacity = String(mix(0.32, 0.9, dourado) * (nasce > 0 ? 1 : 0) * (1 - cortina));
       });
 
       // Nome entra em foco, com o espaçamento das letras fechando
