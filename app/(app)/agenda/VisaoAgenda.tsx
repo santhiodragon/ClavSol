@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { InstalarApp } from "@/components/InstalarApp";
 import { showConfirmado, showPendente } from "@/lib/sons";
 import { BotaoConfirmar } from "@/components/BotaoConfirmar";
 import { dataCurta, dataPorExtenso } from "@/lib/datas";
@@ -60,6 +61,11 @@ export function VisaoAgenda(props: DadosAgenda) {
 
   return (
     <>
+      {/* Convite para instalar o app (some se já estiver instalado) */}
+      <div className="mb-6 empty:hidden">
+        <InstalarApp variante="destaque" />
+      </div>
+
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="text-sm text-suave">Olá, {d.primeiroNome}</p>

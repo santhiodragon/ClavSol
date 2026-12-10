@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BotaoConvidar } from "@/components/BotaoConvidar";
 import { IconeInstagram } from "@/components/IconeInstagram";
+import { InstalarApp } from "@/components/InstalarApp";
 import { ListaVideos } from "@/components/ListaVideos";
 import { SeloMusico } from "@/components/SeloMusico";
 import { listarInstrumentos, obterMeuPerfil, obterSomInstrumento } from "@/lib/dados";
@@ -83,6 +84,7 @@ export default async function MeuPerfilPagina() {
       </Link>
 
       <div className="mt-4 space-y-3">
+        <InstalarApp variante="perfil" />
         <ChaveSons />
         <EscolhaSom instrumentos={instrumentos.map((i) => ({ id: i.id, nome: i.nome }))} atual={somInstrumento} />
       </div>

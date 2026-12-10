@@ -7,8 +7,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Não roda em arquivos estáticos (imagens, ícones, CSS, JS)
+  // Não roda em arquivos estáticos (imagens, ícones, CSS, JS, service worker
+  // e a página "sem conexão")
   matcher: [
-    "/((?!_next/static|_next/image|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|manifest.webmanifest|sw.js|offline.html|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

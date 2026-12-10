@@ -43,6 +43,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               "try{if(sessionStorage.getItem('pular-abertura')){sessionStorage.removeItem('pular-abertura');document.documentElement.classList.add('sem-abertura')}}catch(e){}",
           }}
         />
+        {/* App instalável: guarda o aviso de instalação do navegador (ele chega
+            cedo, antes do resto da página carregar) e registra o service worker */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__instalar=e;window.dispatchEvent(new Event('instalar-pronto'))});if('serviceWorker'in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}",
+          }}
+        />
       </head>
       <body className="min-h-dvh font-sans">
         <Abertura />
