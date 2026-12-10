@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
+import { criarSomBaixo } from "@/lib/somBaixo";
 
 // Abertura "Corda": uma corda dourada é tocada, vibra e se abre nas 5 linhas
 // da pauta; o nome entra em foco e a clave é escrita como uma assinatura.
@@ -64,6 +65,8 @@ export function Abertura() {
     let quadroId = 0;
     let t0 = 0;
     let deslocamento = 0; // usado para pular direto para a saída
+    let som: ReturnType<typeof criarSomBaixo> | null = null;
+    let tentouSom = false;
 
     function medir() {
       const r = marca.getBoundingClientRect();
@@ -126,6 +129,11 @@ export function Abertura() {
     function laco(agora: number) {
       const t = (agora - t0) / 1000 + deslocamento;
       desenhar(t);
+      // O "baixão" junto com a corda vibrando (tenta 1 vez sozinho)
+      if (t >= 0.5 && !tentouSom) {
+        tentouSom = true;
+        som?.tocar();
+      }
       if (t < FIM) quadroId = requestAnimationFrame(laco);
       else setAtiva(false);
     }
@@ -149,7 +157,9 @@ export function Abertura() {
         return;
       }
       t0 = performance.now();
+      som = criarSomBaixo();
       pular.current = () => {
+        som?.tocar(); // se o navegador bloqueou o som, o toque na tela libera
         const t = (performance.now() - t0) / 1000 + deslocamento;
         if (t < INICIO_SAIDA) deslocamento += INICIO_SAIDA - t;
       };
@@ -161,6 +171,7 @@ export function Abertura() {
     return () => {
       cancelado = true;
       cancelAnimationFrame(quadroId);
+      som?.fechar();
       clearTimeout(timer);
       window.removeEventListener("resize", aoRedimensionar);
     };
