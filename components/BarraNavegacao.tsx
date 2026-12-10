@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 
 // Barra de abas fixa no rodapé: Agenda | Buscar | Perfil
 const ABAS = [
@@ -12,6 +13,10 @@ const ABAS = [
 
 export function BarraNavegacao() {
   const caminho = usePathname();
+  // A aba tocada acende na hora, sem esperar a tela nova chegar.
+  // Guarda de qual tela saiu: quando o endereço muda, volta a valer o endereço.
+  const [tocada, setTocada] = useState<{ de: string; para: string } | null>(null);
+  const atual = tocada && tocada.de === caminho ? tocada.para : caminho;
 
   return (
     <nav
@@ -20,12 +25,14 @@ export function BarraNavegacao() {
     >
       <ul className="mx-auto flex max-w-md">
         {ABAS.map(({ href, rotulo, icone: Icone }) => {
-          const ativa = caminho === href || caminho.startsWith(`${href}/`);
+          const ativa = atual === href || atual.startsWith(`${href}/`);
           return (
             <li key={href} className="flex-1">
               <Link
                 href={href}
                 aria-current={ativa ? "page" : undefined}
+                prefetch={true} // as 3 abas ficam pré-carregadas: troca instantânea
+                onClick={() => setTocada({ de: caminho, para: href })}
                 className={`flex flex-col items-center gap-1 py-3 text-xs font-medium ${
                   ativa ? "text-destaque" : "text-suave hover:text-texto"
                 }`}

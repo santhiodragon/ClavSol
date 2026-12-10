@@ -38,6 +38,8 @@ export default async function Agenda({ searchParams }: PageProps<"/agenda">) {
 
   return (
     <VisaoAgenda
+      // Recomeça o dia escolhido quando o mês/dia vem novo do servidor
+      key={`${mes}-${diaSelecionado}`}
       primeiroNome={perfil.nome.split(" ")[0]}
       atualizadaEm={perfil.agenda_atualizada_em}
       mes={mes}

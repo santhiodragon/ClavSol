@@ -34,10 +34,16 @@ export async function atualizarSessao(request: NextRequest) {
     },
   });
 
-  // getUser() confere a sessão com o Supabase (seguro contra cookie falso)
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() renova a sessão se precisar e confere a assinatura do login
+  // (seguro contra cookie falso) sem ir ao Supabase a cada tela: a chave
+  // pública fica em cache. Ganha uma ida e volta de rede por navegação.
+  const { data, error } = await supabase.auth.getClaims();
+  let user = data?.claims?.sub ? { id: data.claims.sub } : null;
+  // Se a conferência local falhar por qualquer motivo, confere com o Supabase
+  if (!user && error) {
+    const { data: conferido } = await supabase.auth.getUser();
+    user = conferido.user ? { id: conferido.user.id } : null;
+  }
 
   const caminho = request.nextUrl.pathname;
 

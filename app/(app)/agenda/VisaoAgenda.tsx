@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import { BotaoConfirmar } from "@/components/BotaoConfirmar";
 import { dataCurta, dataPorExtenso } from "@/lib/datas";
 import type { Bloqueio, Evento } from "@/lib/tipos";
@@ -19,15 +22,24 @@ export type DadosAgenda = {
   nomesCidades: Record<number, string>;
 };
 
-// Tela da agenda (só exibe; quem busca os dados é a page.tsx)
-export function VisaoAgenda(d: DadosAgenda) {
-  const eventosDoDia = d.diaSelecionado
-    ? d.eventosDoMes.filter((e) => e.data === d.diaSelecionado)
+// Tela da agenda (só exibe; quem busca os dados é a page.tsx).
+// Trocar de dia é instantâneo: os shows do mês inteiro já vieram do servidor,
+// então só filtramos aqui e atualizamos o endereço (sem ir ao servidor).
+export function VisaoAgenda(props: DadosAgenda) {
+  const [diaSelecionado, setDiaSelecionado] = useState(props.diaSelecionado);
+  const d = { ...props, diaSelecionado };
+
+  function escolherDia(dia: string) {
+    setDiaSelecionado(dia);
+    // Mantém o endereço certo (voltar/compartilhar/recarregar abrem o mesmo dia)
+    window.history.replaceState(null, "", `/agenda?mes=${props.mes}&dia=${dia}`);
+  }
+
+  const eventosDoDia = diaSelecionado
+    ? d.eventosDoMes.filter((e) => e.data === diaSelecionado)
     : [];
-  const bloqueiosDoDia = d.diaSelecionado
-    ? d.bloqueiosDoMes.filter(
-        (b) => b.data_inicio <= d.diaSelecionado! && b.data_fim >= d.diaSelecionado!,
-      )
+  const bloqueiosDoDia = diaSelecionado
+    ? d.bloqueiosDoMes.filter((b) => b.data_inicio <= diaSelecionado && b.data_fim >= diaSelecionado)
     : [];
   const cidade = (id: number | null) => (id ? d.nomesCidades[id] : null);
 
@@ -57,6 +69,7 @@ export function VisaoAgenda(d: DadosAgenda) {
           diaSelecionado={d.diaSelecionado}
           eventos={d.eventosDoMes}
           bloqueios={d.bloqueiosDoMes}
+          aoEscolherDia={escolherDia}
         />
       </div>
 

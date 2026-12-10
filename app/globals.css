@@ -85,3 +85,12 @@ body {
   font-size: 12px; letter-spacing: 0.2em; color: var(--color-suave); pointer-events: none;
 }
 .abertura-dica svg { width: 16px; height: 16px; }
+
+/* =====================================================================
+   Resposta imediata ao toque
+   ===================================================================== */
+/* Sem espera de "duplo toque para zoom" nos botões e links */
+html { touch-action: manipulation; }
+/* Botões e links "afundam" um pouco no instante do toque */
+:where(a, button, label[for], [role="button"]) { -webkit-tap-highlight-color: transparent; }
+:where(a, button, [role="button"]):not(:disabled):active { transform: scale(0.97); transition: transform 60ms; }

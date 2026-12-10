@@ -8,6 +8,7 @@ type Props = {
   diaSelecionado: string | null;
   eventos: Evento[];
   bloqueios: Bloqueio[];
+  aoEscolherDia: (dia: string) => void;
 };
 
 type SituacaoDia = { confirmados: number; pendentes: number; bloqueado: boolean };
@@ -15,8 +16,8 @@ type SituacaoDia = { confirmados: number; pendentes: number; bloqueado: boolean 
 const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
 const SEMANA_EXTENSO = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
-// Calendário do mês. Cada dia é um link que abre os detalhes abaixo.
-export function Calendario({ mes, hoje, diaSelecionado, eventos, bloqueios }: Props) {
+// Calendário do mês. Tocar num dia abre os detalhes abaixo na hora.
+export function Calendario({ mes, hoje, diaSelecionado, eventos, bloqueios, aoEscolherDia }: Props) {
   const situacao = montarSituacao(eventos, bloqueios);
   const anterior = somarMeses(mes, -1);
   const proximo = somarMeses(mes, 1);
@@ -27,6 +28,7 @@ export function Calendario({ mes, hoje, diaSelecionado, eventos, bloqueios }: Pr
         <Link
           href={`/agenda?mes=${anterior}`}
           scroll={false}
+          prefetch={true} // já carrega o mês vizinho em segundo plano: troca instantânea
           aria-label="Mês anterior"
           className="flex h-11 w-11 items-center justify-center rounded-full text-2xl hover:bg-borda"
         >
@@ -36,6 +38,7 @@ export function Calendario({ mes, hoje, diaSelecionado, eventos, bloqueios }: Pr
         <Link
           href={`/agenda?mes=${proximo}`}
           scroll={false}
+          prefetch={true}
           aria-label="Próximo mês"
           className="flex h-11 w-11 items-center justify-center rounded-full text-2xl hover:bg-borda"
         >
@@ -65,6 +68,7 @@ export function Calendario({ mes, hoje, diaSelecionado, eventos, bloqueios }: Pr
                       hoje={hoje}
                       selecionado={dia === diaSelecionado}
                       situacao={situacao.get(dia)}
+                      aoEscolher={aoEscolherDia}
                     />
                   )}
                 </td>
@@ -95,7 +99,9 @@ function Dia({
   hoje,
   selecionado,
   situacao,
+  aoEscolher,
 }: {
+  aoEscolher: (dia: string) => void;
   dia: string;
   mes: string;
   hoje: string;
@@ -125,6 +131,14 @@ function Dia({
     <Link
       href={`/agenda?mes=${mes}&dia=${dia}`}
       scroll={false}
+      prefetch={false}
+      onClick={(e) => {
+        // Toque normal: troca o dia na hora, sem ir ao servidor.
+        // (Ctrl/Cmd+clique continua abrindo em outra aba.)
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        aoEscolher(dia);
+      }}
       aria-label={`${diaEMes(dia)}${ehHoje ? " (hoje)" : ""}: ${descricao}`}
       aria-current={selecionado ? "date" : undefined}
       className={`relative flex aspect-square items-center justify-center rounded-xl text-sm transition ${estilo} ${

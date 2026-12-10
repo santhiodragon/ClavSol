@@ -8,7 +8,7 @@ import {
   listarCidades,
   listarInstrumentos,
   obterMeuPerfil,
-  registrarMetrica,
+  registrarMetricaDepois,
 } from "@/lib/dados";
 import { dataCurta, ehDataValida, ehHoraValida, faixaHorario, hojeSP } from "@/lib/datas";
 import { CartaoMusico } from "./CartaoMusico";
@@ -57,7 +57,7 @@ export default async function Buscar({ searchParams }: PageProps<"/buscar">) {
     : [];
 
   if (podeBuscar) {
-    await registrarMetrica(resultados.length ? "busca" : "busca_sem_resultado", {
+    await registrarMetricaDepois(resultados.length ? "busca" : "busca_sem_resultado", {
       instrumento: instrumento!.nome,
       cidade: cidade!.nome,
       data,

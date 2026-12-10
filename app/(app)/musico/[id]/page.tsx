@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { BotaoVoltar } from "@/components/BotaoVoltar";
-import { disponibilidadeDias, obterMeuPerfil, obterPerfilPublico, registrarMetrica } from "@/lib/dados";
+import { disponibilidadeDias, obterMeuPerfil, obterPerfilPublico, registrarMetricaDepois } from "@/lib/dados";
 import { dataCurta, descreverAtualizacao, diaEMes, ehDataValida, hojeSP, somarDias } from "@/lib/datas";
 import { IconeWhatsApp } from "../../buscar/CartaoMusico";
 
@@ -15,15 +15,18 @@ export default async function PerfilMusico({ params, searchParams }: PageProps<"
   const texto = (chave: string) =>
     typeof filtros[chave] === "string" ? (filtros[chave] as string).slice(0, 60) : "";
 
-  const [musico, eu] = await Promise.all([obterPerfilPublico(id), obterMeuPerfil()]);
-  if (!musico) notFound();
-
   const hoje = hojeSP();
   const fim = somarDias(hoje, DIAS_MOSTRADOS - 1);
-  const situacao = await disponibilidadeDias(id, hoje, fim);
+  // Tudo ao mesmo tempo (uma ida ao banco em vez de duas seguidas)
+  const [musico, eu, situacao] = await Promise.all([
+    obterPerfilPublico(id),
+    obterMeuPerfil(),
+    disponibilidadeDias(id, hoje, fim),
+  ]);
+  if (!musico) notFound();
   const ehVoce = musico.id === eu.id;
 
-  if (!ehVoce) await registrarMetrica("ver_perfil", { perfil: id });
+  if (!ehVoce) await registrarMetricaDepois("ver_perfil", { perfil: id });
 
   const dataBuscada = ehDataValida(texto("data")) ? texto("data") : null;
   const atualizacao = descreverAtualizacao(musico.agenda_atualizada_em);

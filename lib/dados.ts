@@ -3,6 +3,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type {
   Bloqueio,
@@ -17,13 +18,16 @@ import type {
 
 // Usuário logado (ou manda para /entrar). "cache" evita repetir a
 // consulta várias vezes na mesma página.
+// getClaims confere a assinatura do login aqui mesmo no servidor (chave
+// pública do Supabase, guardada em cache), sem uma ida extra ao Supabase a
+// cada tela. As ações que gravam dados continuam usando getUser.
 export const obterUsuario = cache(async () => {
   const supabase = await criarClienteServidor();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/entrar");
-  return user;
+  const { data, error } = await supabase.auth.getClaims();
+  let id = data?.claims?.sub;
+  if (!id && error) id = (await supabase.auth.getUser()).data.user?.id; // conferência pelo Supabase
+  if (!id) redirect("/entrar");
+  return { id };
 });
 
 export const obterMeuPerfil = cache(async (): Promise<MeuPerfil> => {
@@ -247,6 +251,24 @@ export async function disponibilidadeDias(
 }
 
 // Registra uma métrica de uso. Nunca derruba a página se falhar.
+// Igual à registrarMetrica, mas grava DEPOIS que a tela já foi enviada:
+// a pessoa não espera a métrica para ver o resultado.
+// (Os cookies são lidos agora; dentro do "after" uma página não pode lê-los.)
+export async function registrarMetricaDepois(tipo: TipoMetrica, dados: Record<string, unknown> = {}) {
+  try {
+    const supabase = await criarClienteServidor();
+    after(async () => {
+      try {
+        await supabase.from("metricas").insert({ tipo, dados });
+      } catch {
+        // métrica é "bom ter": se falhar, segue a vida
+      }
+    });
+  } catch {
+    // idem
+  }
+}
+
 export async function registrarMetrica(tipo: TipoMetrica, dados: Record<string, unknown> = {}) {
   try {
     const supabase = await criarClienteServidor();

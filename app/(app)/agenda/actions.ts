@@ -37,7 +37,7 @@ async function usuarioLogado() {
 }
 
 function voltarParaODia(dia: string): never {
-  revalidatePath("/agenda");
+  revalidatePath("/", "layout"); // limpa o cache das telas (agenda, busca, perfil)
   redirect(`/agenda?mes=${dia.slice(0, 7)}&dia=${dia}`);
 }
 
@@ -168,5 +168,5 @@ export async function excluirBloqueio(formData: FormData) {
 export async function confirmarAgenda() {
   const { supabase } = await usuarioLogado();
   await supabase.rpc("confirmar_agenda");
-  revalidatePath("/agenda");
+  revalidatePath("/", "layout"); // limpa o cache das telas (agenda, busca, perfil)
 }

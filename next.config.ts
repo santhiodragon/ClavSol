@@ -13,6 +13,12 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Guarda no celular, por 30 s, as telas já abertas: voltar para uma aba
+  // (Agenda ⇄ Buscar ⇄ Perfil) fica instantâneo. Qualquer alteração (salvar
+  // show, bloquear dia…) limpa esse cache na hora.
+  experimental: {
+    staleTimes: { dynamic: 30 },
+  },
   // Cabeçalhos de segurança básicos em todas as páginas
   async headers() {
     return [
