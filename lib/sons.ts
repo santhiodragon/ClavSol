@@ -2,7 +2,8 @@
 //
 // - tique():   "roleta" ao rolar a roda de horário (um tique por número)
 // - toque():   toque suave em botões, links e no calendário
-// - sucesso(): show salvo (um "ka-ching" curto e discreto, criação própria)
+// - sucesso(): show salvo (o "ka-ching" de caixa registradora, discreto e
+//              sintetizado aqui: batida da gaveta + sininho + moedas)
 //
 // Regras:
 // - Celular só libera som depois do 1º toque na tela; até lá, fica em silêncio.
@@ -92,24 +93,46 @@ function estalo(c: BaseAudioContext, saida: AudioNode, t: number, freq: number, 
   fonte.stop(t + queda + 0.02);
 }
 
-// Nota de sino: alguns harmônicos que somem em tempos diferentes
-function sino(c: BaseAudioContext, saida: AudioNode, t: number, freq: number, pico: number, queda: number) {
-  const parciais: [number, number][] = [
-    [1, 1],
-    [2, 0.32],
-    [3.01, 0.14],
-    [4.17, 0.07],
-  ];
-  for (const [mult, amp] of parciais) {
+// Metal batendo: frequências "tortas" (não harmônicas), como sino de verdade.
+// Cada parcial: [multiplicador da frequência, volume, duração em s]
+function metal(
+  c: BaseAudioContext,
+  saida: AudioNode,
+  t: number,
+  freq: number,
+  pico: number,
+  parciais: [number, number, number][],
+) {
+  for (const [mult, amp, queda] of parciais) {
     const osc = c.createOscillator();
     osc.type = "sine";
     osc.frequency.value = freq * mult;
-    const g = envelope(c, t, pico * amp, queda / mult ** 0.6, 0.004);
+    const g = envelope(c, t, pico * amp, queda, 0.002);
     osc.connect(g).connect(saida);
     osc.start(t);
     osc.stop(t + queda + 0.05);
   }
 }
+
+// Sininho da caixa registradora (1,004 desafinado de leve = "brilho" que vibra)
+const SINO_CAIXA: [number, number, number][] = [
+  [1, 1, 1.1],
+  [1.004, 0.7, 1.1],
+  [2.41, 0.45, 0.55],
+  [2.98, 0.3, 0.4],
+  [4.07, 0.2, 0.28],
+  [5.31, 0.12, 0.18],
+];
+
+// Moedas chacoalhando: [atraso, frequência, volume]
+const MOEDAS: [number, number, number][] = [
+  [0.1, 5300, 0.9],
+  [0.14, 6900, 0.6],
+  [0.19, 6100, 0.8],
+  [0.235, 7700, 0.5],
+  [0.29, 5700, 0.6],
+  [0.36, 7100, 0.4],
+];
 
 // ---------- os 3 sons (versões que recebem o contexto, usadas também para
 // gerar a prévia em arquivo) ----------
@@ -135,11 +158,27 @@ export function somToque(c: BaseAudioContext, saida: AudioNode, t: number) {
 }
 
 export function somSucesso(c: BaseAudioContext, saida: AudioNode, t: number) {
-  // "ka": chiado metálico curto
-  estalo(c, saida, t, 6500, 1.2, 0.09, 0.07);
-  // "ching": duas notas de sino subindo (Mi e Si agudos)
-  sino(c, saida, t + 0.06, 1318.5, 0.13, 1.1);
-  sino(c, saida, t + 0.15, 1975.5, 0.11, 1.3);
+  // "KA": alavanca/gaveta da caixa (batida grave + estalos mecânicos)
+  const osc = c.createOscillator();
+  osc.frequency.setValueAtTime(170, t);
+  osc.frequency.exponentialRampToValueAtTime(85, t + 0.05);
+  const g = envelope(c, t, 0.16, 0.06, 0.002);
+  osc.connect(g).connect(saida);
+  osc.start(t);
+  osc.stop(t + 0.1);
+  estalo(c, saida, t, 1800, 2, 0.16, 0.04);
+  estalo(c, saida, t + 0.035, 3400, 3, 0.1, 0.025);
+
+  // "CHING": o sininho clássico
+  metal(c, saida, t + 0.07, 2350, 0.075, SINO_CAIXA);
+
+  // Moedas na gaveta, bem baixinho
+  for (const [atraso, freq, amp] of MOEDAS) {
+    metal(c, saida, t + atraso, freq, 0.02 * amp, [
+      [1, 1, 0.09],
+      [1.53, 0.5, 0.06],
+    ]);
+  }
 }
 
 // ---------- uso no app ----------
