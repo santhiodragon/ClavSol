@@ -5,6 +5,7 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { ANO_MINIMO, MAX_VIDEOS, anoAtualSP, normalizarVideo } from "@/lib/experiencia";
 import { normalizarInstagram } from "@/lib/instagram";
 import { normalizarWhatsApp } from "@/lib/whatsapp";
 
@@ -36,6 +37,29 @@ const esquema = z.object({
     }
     return usuario || null;
   }),
+  // Opcional: ano em que começou a tocar
+  toca_desde: z.string().transform((valor, ctx) => {
+    if (valor.trim() === "") return null;
+    const ano = Number(valor);
+    if (!Number.isInteger(ano) || ano < ANO_MINIMO || ano > anoAtualSP()) {
+      ctx.addIssue({ code: "custom", message: `Ano em que começou a tocar inválido (entre ${ANO_MINIMO} e ${anoAtualSP()}).` });
+      return z.NEVER;
+    }
+    return ano;
+  }),
+  // Opcional: até 3 links de vídeos tocando (YouTube, Instagram, TikTok…)
+  videos: z.array(z.string()).transform((lista, ctx) => {
+    const limpos: string[] = [];
+    for (const item of lista) {
+      const link = normalizarVideo(item);
+      if (link === null) {
+        ctx.addIssue({ code: "custom", message: "Link de vídeo inválido. Use YouTube, Instagram, TikTok, Facebook, Vimeo, Spotify, SoundCloud ou Google Drive." });
+        return z.NEVER;
+      }
+      if (link) limpos.push(link);
+    }
+    return [...new Set(limpos)].slice(0, MAX_VIDEOS);
+  }),
   aceite: z.literal("sim", { message: "Para continuar, aceite os Termos e a Política de Privacidade." }),
 });
 
@@ -59,6 +83,8 @@ export async function salvarOnboarding(
     nome: formData.get("nome") ?? "",
     whatsapp: formData.get("whatsapp") ?? "",
     instagram: formData.get("instagram") ?? "",
+    toca_desde: formData.get("toca_desde") ?? "",
+    videos: formData.getAll("videos").map(String),
     aceite: formData.get("aceite"),
   });
   if (!resultado.success) {
@@ -96,6 +122,8 @@ export async function salvarOnboarding(
       nome: dados.nome,
       whatsapp: dados.whatsapp,
       instagram: dados.instagram,
+      toca_desde: dados.toca_desde,
+      videos: dados.videos,
       cidade_id: dados.cidade_id,
       raio_km: dados.raio_km,
       // Guarda a data do PRIMEIRO aceite (prova de consentimento — LGPD)

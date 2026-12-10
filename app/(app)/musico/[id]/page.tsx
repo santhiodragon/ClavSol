@@ -2,8 +2,10 @@ import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { BotaoVoltar } from "@/components/BotaoVoltar";
 import { IconeInstagram } from "@/components/IconeInstagram";
+import { SeloMusico } from "@/components/SeloMusico";
 import { disponibilidadeDias, obterMeuPerfil, obterPerfilPublico, registrarMetricaDepois } from "@/lib/dados";
 import { dataCurta, descreverAtualizacao, diaEMes, ehDataValida, hojeSP, somarDias } from "@/lib/datas";
+import { nomePlataforma } from "@/lib/experiencia";
 import { IconeWhatsApp } from "../../buscar/CartaoMusico";
 
 const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
@@ -54,6 +56,7 @@ export default async function PerfilMusico({ params, searchParams }: PageProps<"
           <p className="text-suave">{musico.instrumento_nomes.join(" · ")}</p>
         </div>
       </div>
+      <SeloMusico trabalhos={musico.trabalhos_confirmados} tocaDesde={musico.toca_desde} className="mt-4" />
 
       <dl className="mt-6 divide-y divide-borda rounded-2xl border border-borda bg-cartao">
         <div className="flex justify-between gap-4 px-5 py-4">
@@ -65,6 +68,37 @@ export default async function PerfilMusico({ params, searchParams }: PageProps<"
           <dd className="font-medium">{musico.raio_km} km</dd>
         </div>
       </dl>
+
+      {/* Vídeos tocando: a melhor prova de que o músico manda bem */}
+      {musico.videos.length > 0 && (
+        <section className="mt-3 rounded-2xl border border-borda bg-cartao">
+          <h2 className="px-5 pt-4 text-sm text-suave">Vídeos tocando</h2>
+          <ul className="divide-y divide-borda">
+            {musico.videos.map((link, i) => (
+              <li key={link}>
+                <a
+                  href={link}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-fundo/40"
+                >
+                  <span className="flex items-center gap-3">
+                    <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-destaque/15 text-destaque">
+                      ▶
+                    </span>
+                    <span className="font-medium">
+                      Vídeo {i + 1} <span className="font-normal text-suave">· {nomePlataforma(link)}</span>
+                    </span>
+                  </span>
+                  <span aria-hidden="true" className="text-xl text-suave">
+                    ↗
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Instagram: para ver o músico tocando antes de chamar */}
       {musico.instagram && (

@@ -10,6 +10,9 @@ export type Perfil = {
   foto_url: string | null;
   whatsapp: string | null;
   instagram: string | null; // só o usuário, sem @
+  toca_desde: number | null; // ano em que começou a tocar
+  videos: string[]; // links de vídeos tocando (até 3)
+  trabalhos_confirmados: number; // 0 = "Novo no app"
   cidade_id: number | null;
   raio_km: number;
   onboarding_completo: boolean;
@@ -55,6 +58,8 @@ export type MusicoDisponivel = {
   distancia_km: number;
   agenda_atualizada_em: string | null;
   instrumentos: string[];
+  toca_desde: number | null;
+  trabalhos_confirmados: number;
 };
 
 // Perfil de outro músico (o que qualquer usuário logado pode ver)
@@ -67,6 +72,9 @@ export type PerfilPublico = {
   agenda_atualizada_em: string | null;
   instrumento_nomes: string[];
   instagram: string | null;
+  toca_desde: number | null;
+  videos: string[];
+  trabalhos_confirmados: number;
 };
 
 export type TipoMetrica =

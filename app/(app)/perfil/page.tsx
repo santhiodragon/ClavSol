@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BotaoConvidar } from "@/components/BotaoConvidar";
 import { IconeInstagram } from "@/components/IconeInstagram";
+import { SeloMusico } from "@/components/SeloMusico";
 import { listarInstrumentos, obterMeuPerfil, obterSomInstrumento } from "@/lib/dados";
 import { linkInstagram } from "@/lib/instagram";
 import { formatarWhatsApp } from "@/lib/whatsapp";
@@ -44,10 +45,16 @@ export default async function MeuPerfilPagina() {
           <p className="text-suave">{perfil.instrumento_nomes.join(" · ")}</p>
         </div>
       </div>
+      <SeloMusico trabalhos={perfil.trabalhos_confirmados} tocaDesde={perfil.toca_desde} className="mt-4" />
 
       <dl className="mt-8 divide-y divide-borda rounded-2xl border border-borda bg-cartao">
         <Linha rotulo="Cidade" valor={perfil.cidade_nome ?? "—"} />
         <Linha rotulo="Topa ir até" valor={`${perfil.raio_km} km`} />
+        <Linha rotulo="Toca desde" valor={perfil.toca_desde ? String(perfil.toca_desde) : "—"} />
+        <Linha
+          rotulo="Vídeos"
+          valor={perfil.videos.length ? `${perfil.videos.length} ${perfil.videos.length === 1 ? "link" : "links"}` : "—"}
+        />
         <Linha rotulo="WhatsApp" valor={perfil.whatsapp ? formatarWhatsApp(perfil.whatsapp) : "—"} />
         <Linha
           rotulo="Instagram"

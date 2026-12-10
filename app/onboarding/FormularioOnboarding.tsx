@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { IconeInstrumento } from "@/components/IconeInstrumento";
+import { ANO_MINIMO, MAX_VIDEOS, anoAtualSP, normalizarVideo } from "@/lib/experiencia";
 import { normalizarInstagram } from "@/lib/instagram";
 import type { Cidade, Instrumento, MeuPerfil } from "@/lib/tipos";
 import { mascararWhatsApp, normalizarWhatsApp } from "@/lib/whatsapp";
@@ -18,6 +19,12 @@ type Props = {
 const TOTAL_PASSOS = 3;
 const MAX_INSTRUMENTOS = 5;
 
+// Ano em que começou a tocar: 4 dígitos, entre 1940 e o ano atual
+function anoValido(texto: string) {
+  const ano = Number(texto);
+  return Number.isInteger(ano) && ano >= ANO_MINIMO && ano <= anoAtualSP();
+}
+
 export function FormularioOnboarding({ perfil, cidades, instrumentos, editando }: Props) {
   const [estado, acao, salvando] = useActionState<EstadoFormulario, FormData>(salvarOnboarding, {
     erro: null,
@@ -29,6 +36,10 @@ export function FormularioOnboarding({ perfil, cidades, instrumentos, editando }
   const [cidadeId, setCidadeId] = useState(perfil.cidade_id ? String(perfil.cidade_id) : "");
   const [raio, setRaio] = useState(perfil.raio_km);
   const [nome, setNome] = useState(perfil.nome);
+  const [tocaDesde, setTocaDesde] = useState(perfil.toca_desde ? String(perfil.toca_desde) : "");
+  const [videos, setVideos] = useState<string[]>(
+    Array.from({ length: MAX_VIDEOS }, (_, i) => perfil.videos[i] ?? ""),
+  );
   const [instagram, setInstagram] = useState(perfil.instagram ? `@${perfil.instagram}` : "");
   const [whatsapp, setWhatsapp] = useState(
     perfil.whatsapp ? mascararWhatsApp(perfil.whatsapp.slice(2)) : "",
@@ -55,6 +66,9 @@ export function FormularioOnboarding({ perfil, cidades, instrumentos, editando }
     if (passo === 0 && selecionados.length === 0) {
       return setAviso("Escolha pelo menos 1 instrumento.");
     }
+    if (passo === 0 && tocaDesde && !anoValido(tocaDesde)) {
+      return setAviso(`Ano em que começou a tocar: entre ${ANO_MINIMO} e ${anoAtualSP()}.`);
+    }
     if (passo === 1 && !cidadeId) {
       return setAviso("Escolha sua cidade.");
     }
@@ -71,6 +85,10 @@ export function FormularioOnboarding({ perfil, cidades, instrumentos, editando }
     if (!normalizarWhatsApp(whatsapp)) {
       evento.preventDefault();
       return setAviso("WhatsApp inválido. Use DDD + número, ex.: (11) 98765-4321.");
+    }
+    if (videos.some((v) => normalizarVideo(v) === null)) {
+      evento.preventDefault();
+      return setAviso("Algum link de vídeo não é aceito. Use YouTube, Instagram, TikTok, Facebook, Vimeo, Spotify, SoundCloud ou Google Drive.");
     }
     if (normalizarInstagram(instagram) === null) {
       evento.preventDefault();
@@ -133,6 +151,26 @@ export function FormularioOnboarding({ perfil, cidades, instrumentos, editando }
             );
           })}
         </div>
+
+        <label htmlFor="toca_desde" className="mt-8 block text-sm font-medium">
+          Toca desde que ano? <span className="font-normal text-suave">(opcional)</span>
+        </label>
+        <input
+          id="toca_desde"
+          name="toca_desde"
+          type="number"
+          inputMode="numeric"
+          min={ANO_MINIMO}
+          max={anoAtualSP()}
+          placeholder={`ex.: ${anoAtualSP() - 10}`}
+          value={tocaDesde}
+          onChange={(e) => {
+            setTocaDesde(e.target.value.slice(0, 4));
+            setAviso(null);
+          }}
+          className="mt-2 w-full rounded-xl border border-borda bg-cartao px-4 py-3.5 text-base"
+        />
+        <p className="mt-2 text-sm text-suave">Aparece como &quot;Toca há X anos&quot; no seu perfil.</p>
       </fieldset>
 
       {/* PASSO 2 — Cidade e distância */}
@@ -239,6 +277,39 @@ export function FormularioOnboarding({ perfil, cidades, instrumentos, editando }
         <p className="mt-2 text-sm text-suave">
           Quem te encontrar pode abrir seu Instagram e ver você tocando. Pode colar o link do perfil.
         </p>
+
+        <fieldset className="mt-6">
+          <legend className="text-sm font-medium">
+            Vídeos tocando <span className="font-normal text-suave">(opcional, até {MAX_VIDEOS})</span>
+          </legend>
+          <div className="mt-2 space-y-2">
+            {videos.map((valor, i) => (
+              <input
+                key={i}
+                name="videos"
+                type="url"
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-label={`Link do vídeo ${i + 1}`}
+                placeholder={i === 0 ? "Cole o link (YouTube, Instagram, TikTok…)" : `Link do vídeo ${i + 1}`}
+                maxLength={300}
+                value={valor}
+                onChange={(e) => {
+                  const novos = [...videos];
+                  novos[i] = e.target.value;
+                  setVideos(novos);
+                  setAviso(null);
+                }}
+                className="w-full rounded-xl border border-borda bg-cartao px-4 py-3.5 text-base"
+              />
+            ))}
+          </div>
+          <p className="mt-2 text-sm text-suave">
+            É a melhor prova de que você manda bem: quem for te chamar assiste antes.
+          </p>
+        </fieldset>
 
         <label className="mt-6 flex items-start gap-3 text-sm">
           <input

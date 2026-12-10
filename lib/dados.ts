@@ -37,7 +37,8 @@ export const obterMeuPerfil = cache(async (): Promise<MeuPerfil> => {
   const { data, error } = await supabase
     .from("perfis")
     .select(
-      `id, nome, foto_url, whatsapp, instagram, cidade_id, raio_km, onboarding_completo,
+      `id, nome, foto_url, whatsapp, instagram, toca_desde, videos, trabalhos_confirmados,
+       cidade_id, raio_km, onboarding_completo,
        aceitou_termos_em, agenda_atualizada_em, codigo_convite,
        cidades ( nome ),
        perfil_instrumentos ( instrumento_id, instrumentos ( nome, ordem ) )`,
@@ -190,7 +191,23 @@ export async function buscarDisponiveis(filtro: {
     p_hora_fim: filtro.horaFim,
   });
   if (error) throw new Error(`Erro na busca: ${error.message}`);
-  return (data ?? []) as MusicoDisponivel[];
+  const lista = (data ?? []) as Omit<MusicoDisponivel, "toca_desde" | "trabalhos_confirmados">[];
+  if (lista.length === 0) return [];
+
+  // Completa com os sinais de experiência (uma consulta só para todos)
+  const { data: extras } = await supabase
+    .from("perfis")
+    .select("id, toca_desde, trabalhos_confirmados")
+    .in(
+      "id",
+      lista.map((m) => m.id),
+    );
+  const porId = new Map((extras ?? []).map((e) => [e.id as string, e]));
+  return lista.map((m) => ({
+    ...m,
+    toca_desde: (porId.get(m.id)?.toca_desde as number | null) ?? null,
+    trabalhos_confirmados: (porId.get(m.id)?.trabalhos_confirmados as number) ?? 0,
+  }));
 }
 
 // Perfil de outro músico (só cadastros completos aparecem, pelo RLS)
@@ -201,6 +218,7 @@ export async function obterPerfilPublico(id: string): Promise<PerfilPublico | nu
     .from("perfis")
     .select(
       `id, nome, foto_url, raio_km, agenda_atualizada_em, onboarding_completo, instagram,
+       toca_desde, videos, trabalhos_confirmados,
        cidades ( nome ),
        perfil_instrumentos ( instrumentos ( nome, ordem ) )`,
     )
@@ -216,6 +234,9 @@ export async function obterPerfilPublico(id: string): Promise<PerfilPublico | nu
     raio_km: number;
     agenda_atualizada_em: string | null;
     instagram: string | null;
+    toca_desde: number | null;
+    videos: string[];
+    trabalhos_confirmados: number;
     cidades: { nome: string } | null;
     perfil_instrumentos: { instrumentos: { nome: string; ordem: number } | null }[];
   };
@@ -226,6 +247,9 @@ export async function obterPerfilPublico(id: string): Promise<PerfilPublico | nu
     raio_km: bruto.raio_km,
     agenda_atualizada_em: bruto.agenda_atualizada_em,
     instagram: bruto.instagram,
+    toca_desde: bruto.toca_desde,
+    videos: bruto.videos ?? [],
+    trabalhos_confirmados: bruto.trabalhos_confirmados ?? 0,
     cidade_nome: bruto.cidades?.nome ?? null,
     instrumento_nomes: bruto.perfil_instrumentos
       .map((pi) => pi.instrumentos)

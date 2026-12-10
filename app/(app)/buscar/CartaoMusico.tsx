@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
+import { SeloMusico } from "@/components/SeloMusico";
 import { descreverAtualizacao } from "@/lib/datas";
 import type { MusicoDisponivel } from "@/lib/tipos";
 
@@ -23,6 +24,7 @@ export function CartaoMusico({
           <p className="mt-0.5 text-sm text-suave">
             {musico.cidade} · {musico.distancia_km === 0 ? "mesma cidade" : `${musico.distancia_km} km`}
           </p>
+          <SeloMusico trabalhos={musico.trabalhos_confirmados} tocaDesde={musico.toca_desde} compacto className="mt-2" />
         </div>
         <span aria-hidden="true" className="text-2xl text-suave">
           ›
