@@ -14,8 +14,10 @@ import { criarSomBaixo } from "@/lib/somBaixo";
 //   o site escondido antes da pessoa abrir (pré-carregamento), e aí a
 //   animação "rodava" sem ninguém ver.
 // - A logo completa fica ~3 s na tela. Um toque pula direto para a saída.
-// - Som: o celular bloqueia som automático. Se bloqueou, aparece "toque para
-//   entrar"; o toque toca o baixão, a pauta vibra e a cortina já abre.
+// - Som: o navegador do celular bloqueia som até a 1ª interação (regra do
+//   Chrome/Safari, vale para qualquer site). Se bloqueou, aparece "toque para
+//   ouvir": o 1º toque toca o baixão e a pauta vibra, SEM pular a abertura.
+//   Daí em diante, um toque pula. (App instalado na tela inicial toca sozinho.)
 
 const ESPERA = 2.6; // tempo extra com a logo completa parada (≈3 s no total)
 const INICIO_SAIDA = 3.6 + ESPERA; // quando a saída começa (usado no "pular")
@@ -157,7 +159,7 @@ export function Abertura() {
       slogan.style.transform = `translateY(${mix(6, 0, s)}px)`;
       slogan.style.letterSpacing = `${mix(0.4, 0.22, s)}em`;
 
-      // "toque para entrar": só se o som ainda não tocou (celular bloqueou)
+      // "toque para ouvir": só se o som ainda não tocou (celular bloqueou)
       const semSom = som?.pode() ?? false;
       const alvoDica = semSom && t > 1.4 && t < INICIO_SAIDA ? 1 : 0;
       const atual = parseFloat(dica.style.opacity || "0");
@@ -198,11 +200,12 @@ export function Abertura() {
       som = criarSomBaixo();
       aoTocar.current = () => {
         if (som?.pode()) {
-          // O som estava bloqueado: o toque libera o baixão e a pauta vibra
+          // O som estava bloqueado: o toque só libera o baixão e a pauta vibra
           som.tocar();
           belisco = t;
+        } else if (t < INICIO_SAIDA) {
+          t = INICIO_SAIDA; // som já tocou: o toque pula para a saída
         }
-        if (t < INICIO_SAIDA) t = INICIO_SAIDA; // e já pula para a saída
       };
       quadroId = requestAnimationFrame(laco);
     }
@@ -239,7 +242,7 @@ export function Abertura() {
           <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
           <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a8 8 0 0 1 0 11" />
         </svg>
-        toque para entrar
+        toque para ouvir
       </p>
     </div>
   );
