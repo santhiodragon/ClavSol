@@ -6,11 +6,21 @@ import "./globals.css";
 
 // Fonte Geist hospedada junto com o app (não depende do Google Fonts)
 export const metadata: Metadata = {
+  // Endereço oficial: as prévias de link (WhatsApp, Instagram…) usam ele
+  metadataBase: new URL("https://clav-sol.vercel.app"),
   title: "Tá Livre? — o melhor amigo do músico",
   description:
     "Organize sua agenda de shows e ache músicos livres na sua região em segundos.",
   applicationName: "Tá Livre?",
   appleWebApp: { capable: true, title: "Tá Livre?", statusBarStyle: "black-translucent" },
+  // Prévia ao compartilhar o link (a imagem vem de app/opengraph-image.png)
+  openGraph: {
+    type: "website",
+    siteName: "Tá Livre?",
+    locale: "pt_BR",
+    title: "Tá Livre? — o melhor amigo do músico",
+    description: "Organize sua agenda de shows e ache músicos livres na sua região em segundos.",
+  },
 };
 
 export const viewport: Viewport = {
