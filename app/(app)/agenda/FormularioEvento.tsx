@@ -82,7 +82,7 @@ export function FormularioEvento({ evento, dataInicial, cidadeInicial, cidades }
       </div>
 
       <p className="-mt-3 text-xs text-suave">
-        Toque para digitar ou arraste para cima e para baixo. Com horário, você continua aparecendo nas buscas de outros períodos do dia. Sem horário, o dia
+        Role a roda ou toque no número para digitar. Com horário, você continua aparecendo nas buscas de outros períodos do dia. Sem horário, o dia
         todo fica ocupado.
       </p>
 

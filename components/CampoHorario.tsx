@@ -1,17 +1,23 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
-// Campo de horário digital "HH : MM".
-//  • Tocar: abre o teclado numérico para digitar (pula sozinho para os minutos).
-//  • Arrastar para cima/baixo: gira os números como uma roleta (dá a volta).
-//  • Setinhas ▲▼ e teclas ↑↓: sobe/desce de 1 em 1.
-// Envia ao formulário um campo escondido "HH:MM" (ou vazio, se não preenchido).
+// Campo de horário em RODA, igual ao despertador do celular.
+//  • Rolar a coluna para cima/baixo: gira a roda (com impulso) e para no meio.
+//    Dá a volta: depois do 23 vem o 00; depois do 59, o 00.
+//  • Tocar no número do meio: abre o teclado para digitar (pula para os minutos).
+//  • Tocar no número de cima/baixo: vai para ele.
+//  • Teclado do PC: setas ↑↓ e Enter para digitar.
+// O horário é opcional: começa em "Definir horário" e pode ser limpo.
+// Envia ao formulário um campo escondido "HH:MM" (ou vazio).
 
-const PIXELS_POR_PASSO = 16; // quanto arrastar para mudar 1 número
+const ALTURA_ITEM = 44; // px de cada linha da roda
+const COPIAS = 7; // a lista se repete para a roda "não ter fim"
+const COPIA_DO_MEIO = Math.floor(COPIAS / 2);
+const HORA_PADRAO = 20; // ao definir horário, começa às 20h
 
 const doisDigitos = (n: number) => String(n).padStart(2, "0");
-const girar = (n: number, max: number) => ((n % (max + 1)) + (max + 1)) % (max + 1);
 
 export function CampoHorario({
   id,
@@ -22,68 +28,91 @@ export function CampoHorario({
   id: string;
   name: string;
   valorInicial?: string | null; // "21:15" ou "21:15:00"
-  rotulo: string; // ex.: "Começa" — usado pelos leitores de tela
+  rotulo: string; // ex.: "Começa"
 }) {
-  const [h0, m0] = valorInicial ? valorInicial.split(":") : ["", ""];
-  const [horas, setHoras] = useState(h0 ?? "");
-  const [minutos, setMinutos] = useState(m0 ?? "");
-  const refMinutos = useRef<HTMLInputElement>(null);
+  const [h0, m0] = valorInicial ? valorInicial.split(":").map(Number) : [null, null];
+  const [ativo, setAtivo] = useState(Boolean(valorInicial));
+  const [horas, setHoras] = useState(h0 ?? HORA_PADRAO);
+  const [minutos, setMinutos] = useState(m0 ?? 0);
+  const [digitando, setDigitando] = useState<"h" | "m" | null>(null);
+  const refDigitarHoras = useRef<HTMLInputElement>(null);
+  const refDigitarMinutos = useRef<HTMLInputElement>(null);
 
-  // Valor final enviado: só existe se a hora foi preenchida
-  const valor =
-    horas === ""
-      ? ""
-      : `${doisDigitos(Math.min(Number(horas), 23))}:${doisDigitos(Math.min(Number(minutos || 0), 59))}`;
+  const valor = ativo ? `${doisDigitos(horas)}:${doisDigitos(minutos)}` : "";
 
-  function limpar() {
-    setHoras("");
-    setMinutos("");
+  // Abre a digitação no mesmo toque (para o teclado do celular abrir)
+  function abrirDigitacao(qual: "h" | "m") {
+    flushSync(() => setDigitando(qual));
+    const input = qual === "h" ? refDigitarHoras.current : refDigitarMinutos.current;
+    input?.focus();
+    input?.select();
+  }
+
+  if (!ativo) {
+    return (
+      <div>
+        <input type="hidden" name={name} value="" />
+        <button
+          id={id}
+          type="button"
+          onClick={() => setAtivo(true)}
+          style={{ height: ALTURA_ITEM * 3 }}
+          className="flex w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-borda bg-cartao text-sm text-suave hover:border-suave"
+        >
+          <span className="text-2xl font-semibold tabular-nums text-suave/60">-- : --</span>
+          Definir horário
+        </button>
+      </div>
+    );
   }
 
   return (
     <div>
       <input type="hidden" name={name} value={valor} />
-      <div className="flex items-center gap-1.5" role="group" aria-label={rotulo}>
-        <Roleta
+      <div
+        role="group"
+        aria-label={rotulo}
+        className="relative flex items-stretch justify-center gap-1 rounded-xl border border-borda bg-cartao px-1"
+      >
+        {/* Faixa que marca a linha escolhida */}
+        <div
+          aria-hidden="true"
+          style={{ top: ALTURA_ITEM, height: ALTURA_ITEM }}
+          className="pointer-events-none absolute inset-x-1 rounded-lg bg-borda/60"
+        />
+        <Roda
           id={id}
           rotulo={`${rotulo}: horas`}
-          valor={horas}
           max={23}
-          vazioInicial={20}
-          onMudar={(v) => {
-            setHoras(v);
-            // Ao girar a hora pela primeira vez, completa os minutos com 00
-            if (v !== "" && minutos === "") setMinutos("00");
-          }}
-          aoCompletar={() => {
-            // Pula para os minutos já em modo digitação (o teclado continua aberto)
-            const minutosInput = refMinutos.current;
-            if (!minutosInput) return;
-            minutosInput.readOnly = false;
-            minutosInput.focus();
-            minutosInput.select();
-          }}
+          valor={horas}
+          onMudar={setHoras}
+          digitando={digitando === "h"}
+          refDigitar={refDigitarHoras}
+          abrirDigitacao={() => abrirDigitacao("h")}
+          aoCompletarDigitacao={() => abrirDigitacao("m")}
+          fecharDigitacao={() => setDigitando((d) => (d === "h" ? null : d))}
         />
-        <span aria-hidden="true" className="pb-0.5 text-2xl font-semibold text-suave">
+        <span aria-hidden="true" className="relative z-10 self-center pb-1 text-2xl font-bold">
           :
         </span>
-        <Roleta
-          refInput={refMinutos}
+        <Roda
           rotulo={`${rotulo}: minutos`}
-          valor={minutos}
           max={59}
-          vazioInicial={0}
-          onMudar={(v) => {
-            setMinutos(v);
-            if (v !== "" && horas === "") setHoras("20");
-          }}
+          valor={minutos}
+          onMudar={setMinutos}
+          digitando={digitando === "m"}
+          refDigitar={refDigitarMinutos}
+          abrirDigitacao={() => abrirDigitacao("m")}
+          fecharDigitacao={() => setDigitando((d) => (d === "m" ? null : d))}
         />
       </div>
       <button
         type="button"
-        onClick={limpar}
-        className={`mt-1 text-xs text-suave underline underline-offset-2 ${valor ? "" : "invisible"}`}
-        tabIndex={valor ? 0 : -1}
+        onClick={() => {
+          setAtivo(false);
+          setDigitando(null);
+        }}
+        className="mt-1 text-xs text-suave underline underline-offset-2"
       >
         Limpar
       </button>
@@ -91,150 +120,189 @@ export function CampoHorario({
   );
 }
 
-function Roleta({
+function Roda({
   id,
-  refInput,
   rotulo,
-  valor,
   max,
-  vazioInicial,
+  valor,
   onMudar,
-  aoCompletar,
+  digitando,
+  refDigitar,
+  abrirDigitacao,
+  aoCompletarDigitacao,
+  fecharDigitacao,
 }: {
   id?: string;
-  refInput?: React.RefObject<HTMLInputElement | null>;
   rotulo: string;
-  valor: string;
   max: number;
-  vazioInicial: number; // de onde começa a girar se estiver vazio
-  onMudar: (v: string) => void;
-  aoCompletar?: () => void;
+  valor: number;
+  onMudar: (v: number) => void;
+  digitando: boolean;
+  refDigitar: React.RefObject<HTMLInputElement | null>;
+  abrirDigitacao: () => void;
+  aoCompletarDigitacao?: () => void;
+  fecharDigitacao: () => void;
 }) {
-  const refLocal = useRef<HTMLInputElement>(null);
-  const ref = refInput ?? refLocal;
-  const [editando, setEditando] = useState(false);
-  const arraste = useRef<{ y: number; inicial: number; moveu: boolean } | null>(null);
-  const fimDoArraste = useRef(0);
+  const total = max + 1;
+  const refRoda = useRef<HTMLDivElement>(null);
+  const [centro, setCentro] = useState(COPIA_DO_MEIO * total + valor); // índice na lista repetida
+  const timerParou = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [textoDigitado, setTextoDigitado] = useState("");
 
-  const numero = valor === "" ? null : Math.min(Number(valor), max);
-  const passo = (delta: number) => onMudar(doisDigitos(girar((numero ?? vazioInicial) + delta, max)));
+  const valorDoIndice = (indice: number) => ((indice % total) + total) % total;
 
-  // --- Arrastar (toque ou mouse) ---
-  function aoPressionar(e: React.PointerEvent<HTMLInputElement>) {
-    if (editando) return; // digitando: deixa o cursor funcionar normalmente
-    // No mouse, evita que o clique já dê foco/seleção e atrapalhe o arraste
-    if (e.pointerType === "mouse") e.preventDefault();
-    arraste.current = { y: e.clientY, inicial: numero ?? vazioInicial, moveu: false };
-    e.currentTarget.setPointerCapture(e.pointerId);
+  // Posiciona a roda no valor inicial (sem animação), só na montagem
+  useLayoutEffect(() => {
+    const roda = refRoda.current;
+    if (roda) roda.scrollTop = (COPIA_DO_MEIO * total + valor) * ALTURA_ITEM;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Se o valor mudar por fora (digitação), gira a roda até ele
+  useEffect(() => {
+    const roda = refRoda.current;
+    if (!roda) return;
+    const atual = Math.round(roda.scrollTop / ALTURA_ITEM);
+    if (((atual % total) + total) % total === valor) return;
+    // Pulo direto (animação longa brigaria com o encaixe da roda)
+    const alvo = COPIA_DO_MEIO * total + valor;
+    roda.scrollTop = alvo * ALTURA_ITEM;
+    setCentro(alvo);
+  }, [valor, total]);
+
+  useEffect(
+    () => () => {
+      if (timerParou.current) clearTimeout(timerParou.current);
+    },
+    [],
+  );
+
+  function aoRolar() {
+    const roda = refRoda.current;
+    if (!roda) return;
+    const indice = Math.round(roda.scrollTop / ALTURA_ITEM);
+    if (indice !== centro) setCentro(indice);
+
+    // Quando a roda para: encaixa no número mais perto, confirma o valor
+    // e volta para a cópia do meio (para a roda nunca chegar ao fim)
+    if (timerParou.current) clearTimeout(timerParou.current);
+    timerParou.current = setTimeout(() => {
+      const final = Math.round(roda.scrollTop / ALTURA_ITEM);
+      if (Math.abs(roda.scrollTop - final * ALTURA_ITEM) > 1) {
+        roda.scrollTo({ top: final * ALTURA_ITEM, behavior: "smooth" }); // encaixe suave
+        return; // quando terminar o encaixe, este código roda de novo
+      }
+      const v = valorDoIndice(final);
+      if (final < total || final >= (COPIAS - 1) * total) {
+        const meio = COPIA_DO_MEIO * total + v;
+        roda.scrollTop = meio * ALTURA_ITEM;
+        setCentro(meio);
+      }
+      if (v !== valor) onMudar(v);
+    }, 100);
   }
 
-  function aoMover(e: React.PointerEvent<HTMLInputElement>) {
-    const a = arraste.current;
-    if (!a) return;
-    const dy = a.y - e.clientY; // para cima = aumenta
-    if (!a.moveu && Math.abs(dy) < 6) return;
-    a.moveu = true;
-    const passos = Math.trunc(dy / PIXELS_POR_PASSO);
-    onMudar(doisDigitos(girar(a.inicial + passos, max)));
+  function irPara(indice: number) {
+    refRoda.current?.scrollTo({ top: indice * ALTURA_ITEM, behavior: "smooth" });
   }
 
-  function aoSoltar(e: React.PointerEvent<HTMLInputElement>) {
-    const a = arraste.current;
-    arraste.current = null;
-    if (!a) return;
-    if (a.moveu) {
-      fimDoArraste.current = Date.now();
-      return;
+  function aoTeclar(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      irPara(centro + (e.key === "ArrowDown" ? 1 : -1));
+    } else if (e.key === "Enter" || /^\d$/.test(e.key)) {
+      e.preventDefault();
+      abrirDigitacao();
     }
-    // Foi só um toque: libera a digitação e abre o teclado (no mesmo gesto)
-    const input = e.currentTarget;
-    input.readOnly = false;
-    input.focus();
-    input.select();
-    setEditando(true);
   }
 
-  // Foco por teclado (Tab) ou vindo do campo das horas: entra em modo digitação.
-  // Logo depois de um arraste, ignora (o toque que encerrou o arraste não é para digitar).
-  function aoFocar(e: React.FocusEvent<HTMLInputElement>) {
-    if (editando || Date.now() - fimDoArraste.current < 400) return;
-    e.currentTarget.readOnly = false;
-    e.currentTarget.select();
-    setEditando(true);
-  }
-
-  // --- Digitar ---
+  // --- Digitação (toque no número do meio) ---
   function aoDigitar(e: React.ChangeEvent<HTMLInputElement>) {
     let texto = e.target.value.replace(/\D/g, "").slice(-2);
-    // Dois dígitos inválidos (ex.: "27" na hora): fica só o último
-    if (texto.length === 2 && Number(texto) > max) texto = texto.slice(-1);
-    onMudar(texto);
-    if (texto.length === 2) aoCompletar?.();
-  }
-
-  function aoSair(e: React.FocusEvent<HTMLInputElement>) {
-    setEditando(false);
-    // Lê o que está no campo agora (o estado pode ainda não ter atualizado)
-    const atual = e.currentTarget.value.replace(/\D/g, "");
-    if (atual !== "") onMudar(doisDigitos(Math.min(Number(atual), max)));
-  }
-
-  function aoTeclar(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "ArrowUp") {
-      e.preventDefault();
-      passo(1);
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault();
-      passo(-1);
-    } else if (e.key === "Enter" && editando) {
-      e.preventDefault();
-      e.currentTarget.blur();
-    } else if (!editando && /^\d$/.test(e.key)) {
-      // Teclado físico: começa a digitar direto
-      e.currentTarget.readOnly = false;
-      setEditando(true);
+    if (texto.length === 2 && Number(texto) > max) texto = texto.slice(-1); // "27" → "7"
+    setTextoDigitado(texto);
+    if (texto.length === 2) {
+      onMudar(Number(texto));
+      if (aoCompletarDigitacao) aoCompletarDigitacao();
+      else {
+        // Terminou os minutos: fecha a digitação e devolve o foco para a roda
+        const input = e.target;
+        requestAnimationFrame(() => input.blur());
+      }
     }
   }
 
-  const botaoSeta =
-    "flex h-7 w-14 items-center justify-center rounded-lg text-xs text-suave hover:bg-borda active:bg-borda";
+  function aoSairDaDigitacao(e: React.FocusEvent<HTMLInputElement>) {
+    const texto = e.currentTarget.value.replace(/\D/g, "");
+    if (texto !== "") onMudar(Math.min(Number(texto), max));
+    setTextoDigitado("");
+    fecharDigitacao();
+  }
 
   return (
-    <div className="flex flex-col items-center">
-      <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => passo(1)} className={botaoSeta}>
-        ▲
-      </button>
-      <input
-        ref={ref}
+    <div className="relative w-16">
+      <div
+        ref={refRoda}
         id={id}
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
         role="spinbutton"
+        tabIndex={0}
         aria-label={rotulo}
         aria-valuemin={0}
         aria-valuemax={max}
-        aria-valuenow={numero ?? undefined}
-        aria-valuetext={numero === null ? "vazio" : String(numero)}
-        readOnly={!editando}
-        placeholder="--"
-        value={editando ? valor : numero === null ? "" : doisDigitos(numero)}
-        onChange={aoDigitar}
-        onFocus={aoFocar}
-        onBlur={aoSair}
+        aria-valuenow={valor}
+        aria-valuetext={doisDigitos(valor)}
+        onScroll={aoRolar}
         onKeyDown={aoTeclar}
-        onPointerDown={aoPressionar}
-        onPointerMove={aoMover}
-        onPointerUp={aoSoltar}
-        onPointerCancel={() => (arraste.current = null)}
-        style={{ touchAction: "none" }}
-        className={`h-14 w-14 cursor-ns-resize select-none rounded-xl border bg-cartao text-center text-2xl font-semibold tabular-nums placeholder:text-suave/60 ${
-          editando ? "border-destaque" : "border-borda"
-        }`}
-      />
-      <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => passo(-1)} className={botaoSeta}>
-        ▼
-      </button>
+        style={{ height: ALTURA_ITEM * 3, overscrollBehavior: "contain" }}
+        className="sem-barra relative overflow-y-scroll rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-destaque"
+      >
+        {/* Espaço em cima e embaixo para o primeiro/último item poder ficar no meio */}
+        <div style={{ height: ALTURA_ITEM }} aria-hidden="true" />
+        {Array.from({ length: COPIAS * total }, (_, indice) => {
+          const distancia = Math.abs(indice - centro);
+          return (
+            <div
+              key={indice}
+              aria-hidden="true"
+              onClick={() => (distancia === 0 ? abrirDigitacao() : irPara(indice))}
+              style={{ height: ALTURA_ITEM }}
+              className={`flex cursor-pointer select-none items-center justify-center tabular-nums ${
+                distancia === 0
+                  ? "text-[28px] font-bold text-texto"
+                  : distancia === 1
+                    ? "text-xl text-suave"
+                    : "text-lg text-suave/40"
+              }`}
+            >
+              {/* Só escreve o número perto do centro (o resto fica vazio, mais leve) */}
+              {distancia <= 4 ? doisDigitos(valorDoIndice(indice)) : ""}
+            </div>
+          );
+        })}
+        <div style={{ height: ALTURA_ITEM }} aria-hidden="true" />
+      </div>
+
+      {digitando && (
+        <input
+          ref={refDigitar}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          aria-label={`Digite ${rotulo.toLowerCase()}`}
+          value={textoDigitado}
+          placeholder={doisDigitos(valor)}
+          onChange={aoDigitar}
+          onBlur={aoSairDaDigitacao}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              e.currentTarget.blur();
+            }
+          }}
+          style={{ top: ALTURA_ITEM, height: ALTURA_ITEM }}
+          className="absolute inset-x-0 z-20 rounded-lg border border-destaque bg-fundo text-center text-[28px] font-bold tabular-nums placeholder:text-suave/50"
+        />
+      )}
     </div>
   );
 }

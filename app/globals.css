@@ -30,3 +30,11 @@ body {
   outline: 2px solid var(--color-destaque);
   outline-offset: 2px;
 }
+
+/* Esconde a barra de rolagem (usado na roda de horário) */
+.sem-barra {
+  scrollbar-width: none;
+}
+.sem-barra::-webkit-scrollbar {
+  display: none;
+}
