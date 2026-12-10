@@ -2,11 +2,12 @@
 //
 // - tique():   "roleta" ao rolar a roda de horário (um tique por número)
 // - toque():   toque suave em botões, links e no calendário
-// - showConfirmado(): "conquista" musical ao salvar show CONFIRMADO. Arpejo
-//              maior subindo que resolve na oitava, com brilhos. Sequência:
+// - showConfirmado(): "conquista" musical ao salvar show CONFIRMADO. Violão
+//              dedilhando um acorde maior que resolve na oitava, com
+//              harmônicos no final. Sequência:
 //              cada show confirmado seguido sobe um degrau (Dó, Ré, Mi, Fá, Sol)
 //              e, a partir do 3º, ganha uma nota a mais: dá vontade de "subir".
-// - showPendente(): só duas notas (Dó→Sol), sem resolver. Fica "no ar" de
+// - showPendente(): só duas notas de violão (Dó→Sol), sem resolver. Fica "no ar" de
 //              propósito: o som completo só vem quando o show é confirmado.
 //
 // Regras:
@@ -120,41 +121,109 @@ export function somToque(c: BaseAudioContext, saida: AudioNode, t: number) {
   osc.stop(t + 0.1);
 }
 
-// ---------- "conquista": piano elétrico (tipo Rhodes) + brilhos ----------
-// Piano elétrico por FM: o "ataque" começa brilhante e fica macio (como Rhodes)
-function pianoEletrico(c: BaseAudioContext, saida: AudioNode, t: number, freq: number, forca: number, dur: number) {
-  const portadora = c.createOscillator();
-  portadora.frequency.value = freq;
-  const modulador = c.createOscillator();
-  modulador.frequency.value = freq;
-  const indice = c.createGain();
-  indice.gain.setValueAtTime(freq * 1.6, t);
-  indice.gain.exponentialRampToValueAtTime(freq * 0.25, t + 0.25);
-  modulador.connect(indice).connect(portadora.frequency);
-  const g = envelope(c, t, 0.32 * forca, dur, 0.003);
-  portadora.connect(g).connect(saida);
-  // "Ping" da lâmina metálica no ataque
-  const ping = c.createOscillator();
-  ping.frequency.value = freq * 4;
-  const gp = envelope(c, t, 0.05 * forca, 0.08, 0.001);
-  ping.connect(gp).connect(saida);
-  for (const o of [portadora, modulador, ping]) {
-    o.start(t);
-    o.stop(t + dur + 0.05);
+// ---------- "conquista": violão (corda dedilhada) + harmônicos ----------
+// Corda de violão pelo método Karplus-Strong: um "puxão" de ruído circula
+// numa linha do tamanho de 1 ciclo da nota e vai perdendo brilho, igual a
+// uma corda real. As ondas são calculadas uma vez e guardadas.
+const cordasProntas = new Map<string, AudioBuffer>();
+
+function cordaDeViolao(c: BaseAudioContext, freq: number, dur: number, brilho: number) {
+  const chave = `${c.sampleRate}-${freq.toFixed(2)}-${dur}-${brilho}`;
+  const pronta = cordasProntas.get(chave);
+  if (pronta) return pronta;
+
+  const taxa = c.sampleRate;
+  const n = Math.floor(taxa * dur);
+  const y = new Float32Array(n);
+  const atraso = taxa / freq - 0.5; // o filtro de média soma meio "passo"
+  const inteiro = Math.floor(atraso);
+  const fracao = atraso - inteiro;
+  const periodo = Math.ceil(taxa / freq);
+
+  // Puxão: ruído suavizado (menos brilho = dedo; mais = palheta)
+  // e "posição do dedo" na corda (tira alguns harmônicos, dá o timbre)
+  let semente = 12345;
+  const ruido = () => {
+    semente = (semente * 1103515245 + 12345) & 0x7fffffff;
+    return semente / 0x3fffffff - 1;
+  };
+  const puxao = new Float32Array(periodo);
+  let anterior = 0;
+  for (let k = 0; k < periodo; k++) {
+    anterior = anterior + brilho * (ruido() - anterior);
+    puxao[k] = anterior;
   }
+  // Tira a "média" do puxão: senão sobra um deslocamento parado (zumbido grave)
+  const media = puxao.reduce((soma, v) => soma + v, 0) / periodo;
+  for (let k = 0; k < periodo; k++) puxao[k] -= media;
+  const posicao = Math.max(1, Math.round(periodo * 0.13));
+  const ler = (k: number) => (k >= 0 ? y[k] : 0);
+  const perda = 0.9965; // quanto a corda perde a cada volta (sustentação)
+
+  for (let k = 0; k < n; k++) {
+    const entrada = k < periodo ? puxao[k] - (k >= posicao ? puxao[k - posicao] : 0) : 0;
+    // valor de "1 ciclo atrás" com atraso fracionário (afinação exata)
+    const a = ler(k - inteiro) * (1 - fracao) + ler(k - inteiro - 1) * fracao;
+    const b = ler(k - inteiro - 1) * (1 - fracao) + ler(k - inteiro - 2) * fracao;
+    y[k] = entrada + perda * 0.5 * (a + b);
+  }
+
+  // Normaliza e some no final sem estalo
+  let pico = 0;
+  for (let k = 0; k < n; k++) pico = Math.max(pico, Math.abs(y[k]));
+  const fim = Math.floor(taxa * 0.08);
+  for (let k = 0; k < n; k++) {
+    y[k] /= pico || 1;
+    if (k > n - fim) y[k] *= (n - k) / fim;
+  }
+  const buffer = c.createBuffer(1, n, taxa);
+  buffer.copyToChannel(y, 0);
+  cordasProntas.set(chave, buffer);
+  return buffer;
 }
 
-// Brilhinho agudo (tipo glockenspiel bem baixinho)
-function brilho(c: BaseAudioContext, saida: AudioNode, t: number, freq: number, forca: number) {
+function notaViolao(c: BaseAudioContext, saida: AudioNode, t: number, freq: number, forca: number, dur: number) {
+  const fonte = c.createBufferSource();
+  fonte.buffer = cordaDeViolao(c, freq, dur, 0.45 + 0.3 * forca);
+  const g = c.createGain();
+  g.gain.value = 0.3 * forca;
+  fonte.connect(g).connect(saida);
+  fonte.start(t);
+}
+
+// Caixa do violão: realça os graves "de madeira" e corta o chiado
+function corpoDoViolao(c: BaseAudioContext, destino: AudioNode) {
+  const limpa = c.createBiquadFilter();
+  limpa.type = "highpass"; // nada abaixo da corda mais grave
+  limpa.frequency.value = 75;
+  const madeira1 = c.createBiquadFilter();
+  madeira1.type = "peaking";
+  madeira1.frequency.value = 110;
+  madeira1.Q.value = 1.2;
+  madeira1.gain.value = 5;
+  const madeira2 = c.createBiquadFilter();
+  madeira2.type = "peaking";
+  madeira2.frequency.value = 230;
+  madeira2.Q.value = 1.4;
+  madeira2.gain.value = 3;
+  const corte = c.createBiquadFilter();
+  corte.type = "lowpass";
+  corte.frequency.value = 5500;
+  limpa.connect(madeira1).connect(madeira2).connect(corte).connect(destino);
+  return limpa;
+}
+
+// Harmônico natural (o "plim" de encostar o dedo na casa 12): quase senoidal
+function harmonico(c: BaseAudioContext, saida: AudioNode, t: number, freq: number, forca: number) {
   const osc = c.createOscillator();
   osc.frequency.value = freq;
-  const g = envelope(c, t, 0.05 * forca, 0.22, 0.002);
+  const g = envelope(c, t, 0.06 * forca, 0.5, 0.004);
   osc.connect(g).connect(saida);
   osc.start(t);
-  osc.stop(t + 0.3);
+  osc.stop(t + 0.6);
 }
 
-const DO5 = 523.25;
+const DO4 = 261.63;
 const semitons = (base: number, n: number) => base * 2 ** (n / 12);
 const DEGRAUS = [0, 2, 4, 5, 7]; // Dó, Ré, Mi, Fá, Sol (sobe a cada show seguido)
 
@@ -168,57 +237,40 @@ export function somConquista(
   acaso: () => number = Math.random,
 ) {
   const saida = c.createGain();
-  saida.gain.value = 0.45;
+  saida.gain.value = 0.7;
   saida.connect(destino);
-  // Filtro que tira o "tum" grave que o FM cria (o grave fica só com o baixo)
-  const teclas = c.createBiquadFilter();
-  teclas.type = "highpass";
-  teclas.frequency.value = 180;
-  teclas.connect(saida);
+  const violao = corpoDoViolao(c, saida);
 
-  const raiz = semitons(DO5, DEGRAUS[Math.min(degrau, DEGRAUS.length - 1)]);
-  // Arpejo maior subindo e resolvendo na oitava (+ a 3ª lá em cima a partir do 3º)
-  const notas = degrau >= 2 ? [0, 4, 7, 12, 16] : [0, 4, 7, 12];
+  const raiz = semitons(DO4, DEGRAUS[Math.min(degrau, DEGRAUS.length - 1)]);
   const humano = () => (acaso() - 0.5) * 0.016; // ±8 ms, como alguém tocando
+
+  // Bordão (corda grave) junto com a 1ª nota
+  notaViolao(c, violao, t, raiz / 2, 0.8, 1.6);
+  // Dedilhado maior subindo e resolvendo na oitava (+ a 3ª lá em cima do 3º show em diante)
+  const notas = degrau >= 2 ? [0, 4, 7, 12, 16] : [0, 4, 7, 12];
   notas.forEach((n, i) => {
     const ultima = i === notas.length - 1;
-    pianoEletrico(c, teclas, t + i * 0.075 + humano(), semitons(raiz, n), ultima ? 1 : 0.75, ultima ? 1.2 : 0.9);
+    notaViolao(c, violao, t + 0.07 * i + humano(), semitons(raiz, n), ultima ? 1 : 0.75, ultima ? 1.6 : 1.3);
   });
 
-  // Baixo suave na tônica (corpo)
-  const fimArpejo = t + (notas.length - 1) * 0.075;
-  for (const [h, amp] of [
-    [0.25, 1],
-    [0.5, 0.35],
-  ] as const) {
-    const osc = c.createOscillator();
-    osc.frequency.value = raiz * h;
-    const g = envelope(c, fimArpejo, 0.12 * amp, 0.8, 0.008);
-    osc.connect(g).connect(saida);
-    osc.start(fimArpejo);
-    osc.stop(fimArpejo + 0.9);
-  }
-
-  // Brilhos espalhados depois da resolução (posição e nota mudam a cada vez)
-  const acorde = [0, 4, 7, 12, 16, 19, 24];
-  const qtd = 4 + Math.min(degrau, 3);
+  // Harmônicos espalhados depois da resolução (nota e momento mudam a cada vez)
+  const fimDedilhado = t + 0.07 * (notas.length - 1);
+  const acorde = [0, 7, 12, 16, 19];
+  const qtd = 2 + Math.min(degrau, 3);
   for (let i = 0; i < qtd; i++) {
     const n = acorde[Math.floor(acaso() * acorde.length)];
-    brilho(c, saida, fimArpejo + 0.06 + acaso() * 0.45, semitons(raiz * 4, n), 0.6 + acaso() * 0.4);
+    harmonico(c, saida, fimDedilhado + 0.08 + acaso() * 0.4, semitons(raiz * 4, n), 0.6 + acaso() * 0.4);
   }
 }
 
-// Pendente: Dó → Sol, sem resolver (pede a confirmação)
+// Pendente: Dó → Sol no violão, sem resolver (pede a confirmação)
 export function somPendente(c: BaseAudioContext, destino: AudioNode, t: number) {
   const saida = c.createGain();
-  saida.gain.value = 0.45;
+  saida.gain.value = 0.6;
   saida.connect(destino);
-  const teclas = c.createBiquadFilter();
-  teclas.type = "highpass";
-  teclas.frequency.value = 180;
-  teclas.connect(saida);
-  pianoEletrico(c, teclas, t, DO5, 0.7, 0.6);
-  pianoEletrico(c, teclas, t + 0.11, semitons(DO5, 7), 0.6, 0.7);
+  const violao = corpoDoViolao(c, saida);
+  notaViolao(c, violao, t, DO4, 0.7, 1.0);
+  notaViolao(c, violao, t + 0.12, semitons(DO4, 7), 0.65, 1.1);
 }
 
 // ---------- uso no app ----------
