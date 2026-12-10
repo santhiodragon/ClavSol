@@ -5,9 +5,10 @@ import { useEffect, useState } from "react";
 import { InstalarApp } from "@/components/InstalarApp";
 import { showConfirmado, showPendente } from "@/lib/sons";
 import { BotaoConfirmar } from "@/components/BotaoConfirmar";
-import { dataCurta, dataPorExtenso } from "@/lib/datas";
+import { dataCurta, dataPorExtenso, nomeDoMes } from "@/lib/datas";
 import type { Bloqueio, Evento } from "@/lib/tipos";
 import { excluirBloqueio } from "./actions";
+import { CacheDoMes } from "./CacheDoMes";
 import { Calendario } from "./Calendario";
 import { CartaoEvento } from "./CartaoEvento";
 import { SeloAgenda } from "./SeloAgenda";
@@ -92,6 +93,11 @@ export function VisaoAgenda(props: DadosAgenda) {
           bloqueios={d.bloqueiosDoMes}
           aoEscolherDia={escolherDia}
         />
+      </div>
+
+      {/* Quanto você vai ganhar no mês (soma automática dos cachês) */}
+      <div className="mt-3 empty:hidden">
+        <CacheDoMes eventos={d.eventosDoMes} nomeMes={nomeDoMes(d.mes)} />
       </div>
 
       {/* Detalhes do dia escolhido */}
