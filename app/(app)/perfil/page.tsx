@@ -3,6 +3,7 @@ import { BotaoConvidar } from "@/components/BotaoConvidar";
 import { obterMeuPerfil } from "@/lib/dados";
 import { formatarWhatsApp } from "@/lib/whatsapp";
 import { sair } from "./actions";
+import { ChaveSons } from "./ChaveSons";
 import { ExcluirConta } from "./ExcluirConta";
 
 // MEU PERFIL — dados, convite, sair e excluir conta
@@ -49,6 +50,10 @@ export default async function MeuPerfilPagina() {
       >
         Editar perfil
       </Link>
+
+      <div className="mt-4">
+        <ChaveSons />
+      </div>
 
       <section className="mt-10">
         <h2 className="text-lg font-semibold">Traga sua galera</h2>

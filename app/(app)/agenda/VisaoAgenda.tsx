@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { sucesso } from "@/lib/sons";
 import { BotaoConfirmar } from "@/components/BotaoConfirmar";
 import { dataCurta, dataPorExtenso } from "@/lib/datas";
 import type { Bloqueio, Evento } from "@/lib/tipos";
@@ -28,6 +29,15 @@ export type DadosAgenda = {
 export function VisaoAgenda(props: DadosAgenda) {
   const [diaSelecionado, setDiaSelecionado] = useState(props.diaSelecionado);
   const d = { ...props, diaSelecionado };
+
+  // Acabou de salvar um show: toca o "ka-ching" e limpa o aviso do endereço
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("salvo") !== "1") return;
+    sucesso();
+    url.searchParams.delete("salvo");
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, []);
 
   function escolherDia(dia: string) {
     setDiaSelecionado(dia);

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { Abertura } from "@/components/Abertura";
+import { SonsGlobais } from "@/components/SonsGlobais";
 import "./globals.css";
 
 // Fonte Geist hospedada junto com o app (não depende do Google Fonts)
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-dvh font-sans">
         <Abertura />
+        <SonsGlobais />
         {children}
       </body>
     </html>

@@ -6,6 +6,8 @@
 // deixa, ele toca no primeiro toque na tela durante a abertura.
 // No iPhone, com a chave do silencioso ligada, o som não sai (regra do iOS).
 
+import { sonsLigados } from "@/lib/sons";
+
 const NOTA_HZ = 65.41; // Dó grave (C2: 3ª casa da corda Lá do baixo), afinação A=440
 const DURACAO = 2.6; // segundos
 const VOLUME = 0.55;
@@ -40,6 +42,8 @@ function gerarCorda(taxa: number): Float32Array<ArrayBuffer> {
 }
 
 export function criarSomBaixo() {
+  // Sons desligados no Perfil: abertura fica muda (e sem "toque para ouvir")
+  if (!sonsLigados()) return { tocar: () => {}, pode: () => false, fechar: () => {} };
   let ctx: AudioContext | null = null;
   let tocado = false;
   let aberto = true; // depois que a abertura acaba, não toca mais

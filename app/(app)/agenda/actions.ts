@@ -36,9 +36,10 @@ async function usuarioLogado() {
   return { supabase, user };
 }
 
-function voltarParaODia(dia: string): never {
+// `salvo`: avisa a agenda para tocar o som de "show salvo"
+function voltarParaODia(dia: string, salvo = false): never {
   revalidatePath("/", "layout"); // limpa o cache das telas (agenda, busca, perfil)
-  redirect(`/agenda?mes=${dia.slice(0, 7)}&dia=${dia}`);
+  redirect(`/agenda?mes=${dia.slice(0, 7)}&dia=${dia}${salvo ? "&salvo=1" : ""}`);
 }
 
 // ---------------------------------------------------------------------
@@ -103,7 +104,7 @@ export async function salvarEvento(_anterior: EstadoAcao, formData: FormData): P
     if (error) return { erro: "Não foi possível salvar. Tente de novo." };
   }
 
-  voltarParaODia(registro.data);
+  voltarParaODia(registro.data, true);
 }
 
 export async function excluirEvento(formData: FormData) {

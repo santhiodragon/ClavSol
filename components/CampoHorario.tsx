@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { tique } from "@/lib/sons";
 
 // Campo de horário em RODA, igual ao despertador do celular.
 //  • Rolar a coluna para cima/baixo: gira a roda (com impulso) e para no meio.
@@ -9,6 +10,7 @@ import { flushSync } from "react-dom";
 //  • Tocar no número do meio: abre o teclado para digitar (pula para os minutos).
 //  • Tocar no número de cima/baixo: vai para ele.
 //  • Teclado do PC: setas ↑↓ e Enter para digitar.
+//  • Faz um "tique" de roleta a cada número que passa pelo meio.
 // O horário é opcional: começa em "Definir horário" e pode ser limpo.
 // Envia ao formulário um campo escondido "HH:MM" (ou vazio).
 
@@ -147,6 +149,9 @@ function Roda({
   const refRoda = useRef<HTMLDivElement>(null);
   const [centro, setCentro] = useState(COPIA_DO_MEIO * total + valor); // índice na lista repetida
   const timerParou = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Último número que fez "tique". Pulos feitos pelo código atualizam isto
+  // antes de mexer na roda, para não tocar som sem a pessoa ter rolado.
+  const indiceDoSom = useRef(COPIA_DO_MEIO * total + valor);
   const [textoDigitado, setTextoDigitado] = useState("");
 
   const valorDoIndice = (indice: number) => ((indice % total) + total) % total;
@@ -154,7 +159,10 @@ function Roda({
   // Posiciona a roda no valor inicial (sem animação), só na montagem
   useLayoutEffect(() => {
     const roda = refRoda.current;
-    if (roda) roda.scrollTop = (COPIA_DO_MEIO * total + valor) * ALTURA_ITEM;
+    if (roda) {
+      indiceDoSom.current = COPIA_DO_MEIO * total + valor;
+      roda.scrollTop = indiceDoSom.current * ALTURA_ITEM;
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -166,6 +174,7 @@ function Roda({
     if (((atual % total) + total) % total === valor) return;
     // Pulo direto (animação longa brigaria com o encaixe da roda)
     const alvo = COPIA_DO_MEIO * total + valor;
+    indiceDoSom.current = alvo;
     roda.scrollTop = alvo * ALTURA_ITEM;
     setCentro(alvo);
   }, [valor, total]);
@@ -182,6 +191,10 @@ function Roda({
     if (!roda) return;
     const indice = Math.round(roda.scrollTop / ALTURA_ITEM);
     if (indice !== centro) setCentro(indice);
+    if (indice !== indiceDoSom.current) {
+      indiceDoSom.current = indice;
+      tique(); // "roleta"
+    }
 
     // Quando a roda para: encaixa no número mais perto, confirma o valor
     // e volta para a cópia do meio (para a roda nunca chegar ao fim)
@@ -195,6 +208,7 @@ function Roda({
       const v = valorDoIndice(final);
       if (final < total || final >= (COPIAS - 1) * total) {
         const meio = COPIA_DO_MEIO * total + v;
+        indiceDoSom.current = meio;
         roda.scrollTop = meio * ALTURA_ITEM;
         setCentro(meio);
       }
@@ -253,6 +267,7 @@ function Roda({
         aria-valuetext={doisDigitos(valor)}
         onScroll={aoRolar}
         onKeyDown={aoTeclar}
+        data-sem-som // aqui o som é o "tique" da roleta, não o de toque
         style={{ height: ALTURA_ITEM * 3, overscrollBehavior: "contain" }}
         className="sem-barra relative overflow-y-scroll rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-destaque"
       >
