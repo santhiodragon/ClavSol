@@ -6,7 +6,8 @@ import { Logo } from "@/components/Logo";
 // Abertura "Corda": uma corda dourada é tocada, vibra e se abre nas 5 linhas
 // da pauta; o nome entra em foco e a clave é escrita como uma assinatura.
 // Na saída, a pauta volta a ser uma corda e a tela se abre como uma cortina.
-// Toca 1 vez por sessão. Tocar na tela pula para a saída.
+// Toca toda vez que o site é aberto (navegar dentro do app não repete).
+// Tocar na tela pula para a saída.
 
 const FIM = 5.1; // segundos de animação no total
 const INICIO_SAIDA = 3.6; // quando a saída começa (usado no "pular")
@@ -39,14 +40,14 @@ export function Abertura() {
   useEffect(() => {
     const el = raiz.current;
     if (!el) return;
-    try {
-      sessionStorage.setItem("abertura-vista", "1");
-    } catch {
-      // sem sessionStorage: segue normal
-    }
-    // Já vista nesta sessão (classe posta pelo script do <head>): o CSS já
-    // esconde a abertura, então nem roda a animação
+    // Tocou há menos de 1 minuto (classe posta pelo script do <head>): o CSS
+    // já esconde a abertura, então nem roda a animação
     if (document.documentElement.classList.contains("sem-abertura")) return;
+    try {
+      localStorage.setItem("abertura-em", String(Date.now()));
+    } catch {
+      // navegador sem localStorage: segue normal
+    }
 
     const $ = <T extends Element>(s: string) => el.querySelector(s) as T;
     const cima = $<HTMLElement>(".abertura-metade.cima");

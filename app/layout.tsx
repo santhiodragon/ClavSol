@@ -23,11 +23,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${GeistSans.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
-        {/* Se a abertura já tocou nesta sessão, esconde antes de desenhar a página */}
+        {/* A abertura toca toda vez que o site é aberto. Só pula se ela tocou
+            há menos de 1 minuto (ex.: a volta do login com o Google), para
+            não aparecer duas vezes seguidas. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(sessionStorage.getItem('abertura-vista'))document.documentElement.classList.add('sem-abertura')}catch(e){}",
+              "try{var v=+localStorage.getItem('abertura-em');if(v&&Date.now()-v<60000)document.documentElement.classList.add('sem-abertura')}catch(e){}",
           }}
         />
       </head>
