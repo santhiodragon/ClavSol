@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { CampoHorario } from "@/components/CampoHorario";
+import { somarMeses } from "@/lib/datas";
 import { centavosParaCampo } from "@/lib/dinheiro";
+import { datasDaSerie, type Repeticao } from "@/lib/repeticao";
 import type { Cidade, Evento, StatusEvento } from "@/lib/tipos";
 import { salvarEvento, type EstadoAcao } from "./actions";
 
@@ -21,6 +23,11 @@ const rotulo = "block text-sm font-medium";
 export function FormularioEvento({ evento, dataInicial, cidadeInicial, cidades }: Props) {
   const [estado, acao, salvando] = useActionState<EstadoAcao, FormData>(salvarEvento, { erro: null });
   const [status, setStatus] = useState<StatusEvento>(evento?.status ?? "confirmado");
+  // Show novo pode se repetir (ex.: toda sexta no mesmo bar)
+  const [dataShow, setDataShow] = useState(evento?.data ?? dataInicial);
+  const [repetir, setRepetir] = useState<Repeticao>("nao");
+  const [ate, setAte] = useState(() => `${somarMeses(dataInicial.slice(0, 7), 3)}${dataInicial.slice(7)}`);
+  const quantos = repetir === "nao" ? 1 : datasDaSerie(dataShow, repetir, ate).length;
   const voltar = `/agenda?mes=${(evento?.data ?? dataInicial).slice(0, 7)}&dia=${evento?.data ?? dataInicial}`;
 
   const opcoesStatus: { valor: StatusEvento; texto: string }[] = [
@@ -57,10 +64,53 @@ export function FormularioEvento({ evento, dataInicial, cidadeInicial, cidades }
           name="data"
           type="date"
           required
-          defaultValue={evento?.data ?? dataInicial}
+          value={dataShow}
+          onChange={(e) => setDataShow(e.target.value)}
           className={campo}
         />
       </div>
+
+      {/* Repetir: só na hora de criar (cada dia vira um show próprio) */}
+      {!evento && (
+        <div>
+          <label htmlFor="repetir" className={rotulo}>
+            Repetir
+          </label>
+          <select
+            id="repetir"
+            name="repetir"
+            value={repetir}
+            onChange={(e) => setRepetir(e.target.value as Repeticao)}
+            className={campo}
+          >
+            <option value="nao">Não repete</option>
+            <option value="semanal">Toda semana</option>
+            <option value="quinzenal">A cada 2 semanas</option>
+            <option value="mensal">Todo mês</option>
+          </select>
+          {repetir !== "nao" && (
+            <>
+              <label htmlFor="repetir_ate" className={`${rotulo} mt-4`}>
+                Até
+              </label>
+              <input
+                id="repetir_ate"
+                name="repetir_ate"
+                type="date"
+                required
+                min={dataShow}
+                value={ate}
+                onChange={(e) => setAte(e.target.value)}
+                className={campo}
+              />
+              <p className="mt-1.5 text-xs text-suave">
+                Vai criar <strong className="text-texto">{quantos} shows</strong> (máximo de 6 meses). Depois dá
+                para editar ou cancelar cada dia separado.
+              </p>
+            </>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <div>
@@ -195,7 +245,7 @@ export function FormularioEvento({ evento, dataInicial, cidadeInicial, cidades }
           disabled={salvando}
           className="flex-1 rounded-2xl bg-destaque px-5 py-4 text-base font-semibold text-sobre-destaque hover:bg-destaque-forte disabled:opacity-60"
         >
-          {salvando ? "Salvando…" : "Salvar show"}
+          {salvando ? "Salvando…" : quantos > 1 ? `Salvar ${quantos} shows` : "Salvar show"}
         </button>
       </div>
     </form>

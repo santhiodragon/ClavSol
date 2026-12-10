@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { ehDataValida, hojeSP } from "@/lib/datas";
 import { reaisParaCentavos } from "@/lib/dinheiro";
+import { datasDaSerie } from "@/lib/repeticao";
 
 export type EstadoAcao = { erro: string | null };
 
@@ -66,6 +67,8 @@ const esquemaEvento = z.object({
   }),
   status: z.enum(["confirmado", "pendente", "cancelado"]),
   observacoes: opcional(500, "Observações muito longas (máx. 500 letras)."),
+  repetir: z.enum(["nao", "semanal", "quinzenal", "mensal"]),
+  repetir_ate: z.string(),
 });
 
 export async function salvarEvento(_anterior: EstadoAcao, formData: FormData): Promise<EstadoAcao> {
@@ -83,12 +86,14 @@ export async function salvarEvento(_anterior: EstadoAcao, formData: FormData): P
     cache: texto("cache"),
     status: texto("status") || "confirmado",
     observacoes: texto("observacoes"),
+    repetir: texto("repetir") || "nao",
+    repetir_ate: texto("repetir_ate"),
   });
   if (!resultado.success) {
     return { erro: resultado.error.issues[0]?.message ?? "Confira os dados." };
   }
 
-  const { id, cache, ...campos } = resultado.data;
+  const { id, cache, repetir, repetir_ate, ...campos } = resultado.data;
   const registro = { ...campos, cache_centavos: cache };
 
   if (id) {
@@ -100,7 +105,15 @@ export async function salvarEvento(_anterior: EstadoAcao, formData: FormData): P
       .select("id");
     if (error || !alterados?.length) return { erro: "Não foi possível salvar. Tente de novo." };
   } else {
-    const { error } = await supabase.from("eventos").insert({ ...registro, perfil_id: user.id });
+    // Show novo: 1 dia, ou vários se "repetir" (todos com o mesmo serie_id)
+    const datas = datasDaSerie(registro.data, repetir, repetir_ate);
+    if (repetir !== "nao" && datas.length < 2) {
+      return { erro: "Para repetir, escolha uma data final depois do primeiro show." };
+    }
+    const serie_id = datas.length > 1 ? crypto.randomUUID() : null;
+    const { error } = await supabase
+      .from("eventos")
+      .insert(datas.map((dia) => ({ ...registro, data: dia, serie_id, perfil_id: user.id })));
     if (error) return { erro: "Não foi possível salvar. Tente de novo." };
   }
 
@@ -111,7 +124,16 @@ export async function excluirEvento(formData: FormData) {
   const { supabase, user } = await usuarioLogado();
   const id = z.uuid().safeParse(formData.get("id"));
   const dia = String(formData.get("data") ?? "");
-  if (id.success) {
+  const serie = z.uuid().safeParse(formData.get("serie"));
+  if (serie.success && ehDataValida(dia)) {
+    // "Excluir este e os próximos" de um show que se repete
+    await supabase
+      .from("eventos")
+      .delete()
+      .eq("serie_id", serie.data)
+      .gte("data", dia)
+      .eq("perfil_id", user.id);
+  } else if (id.success) {
     await supabase.from("eventos").delete().eq("id", id.data).eq("perfil_id", user.id);
   }
   voltarParaODia(ehDataValida(dia) ? dia : hojeSP());
