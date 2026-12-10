@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BotaoConvidar } from "@/components/BotaoConvidar";
 import { IconeInstagram } from "@/components/IconeInstagram";
+import { ListaVideos } from "@/components/ListaVideos";
 import { SeloMusico } from "@/components/SeloMusico";
 import { listarInstrumentos, obterMeuPerfil, obterSomInstrumento } from "@/lib/dados";
 import { linkInstagram } from "@/lib/instagram";
@@ -51,10 +52,6 @@ export default async function MeuPerfilPagina() {
         <Linha rotulo="Cidade" valor={perfil.cidade_nome ?? "—"} />
         <Linha rotulo="Topa ir até" valor={`${perfil.raio_km} km`} />
         <Linha rotulo="Toca desde" valor={perfil.toca_desde ? String(perfil.toca_desde) : "—"} />
-        <Linha
-          rotulo="Vídeos"
-          valor={perfil.videos.length ? `${perfil.videos.length} ${perfil.videos.length === 1 ? "link" : "links"}` : "—"}
-        />
         <Linha rotulo="WhatsApp" valor={perfil.whatsapp ? formatarWhatsApp(perfil.whatsapp) : "—"} />
         <Linha
           rotulo="Instagram"
@@ -75,6 +72,8 @@ export default async function MeuPerfilPagina() {
           }
         />
       </dl>
+
+      <ListaVideos videos={perfil.videos} />
 
       <Link
         href="/onboarding?editar=1"
