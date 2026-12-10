@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { IconeInstrumento } from "@/components/IconeInstrumento";
+import { normalizarInstagram } from "@/lib/instagram";
 import type { Cidade, Instrumento, MeuPerfil } from "@/lib/tipos";
 import { mascararWhatsApp, normalizarWhatsApp } from "@/lib/whatsapp";
 import { salvarOnboarding, type EstadoFormulario } from "./actions";
@@ -28,6 +29,7 @@ export function FormularioOnboarding({ perfil, cidades, instrumentos, editando }
   const [cidadeId, setCidadeId] = useState(perfil.cidade_id ? String(perfil.cidade_id) : "");
   const [raio, setRaio] = useState(perfil.raio_km);
   const [nome, setNome] = useState(perfil.nome);
+  const [instagram, setInstagram] = useState(perfil.instagram ? `@${perfil.instagram}` : "");
   const [whatsapp, setWhatsapp] = useState(
     perfil.whatsapp ? mascararWhatsApp(perfil.whatsapp.slice(2)) : "",
   );
@@ -69,6 +71,10 @@ export function FormularioOnboarding({ perfil, cidades, instrumentos, editando }
     if (!normalizarWhatsApp(whatsapp)) {
       evento.preventDefault();
       return setAviso("WhatsApp inválido. Use DDD + número, ex.: (11) 98765-4321.");
+    }
+    if (normalizarInstagram(instagram) === null) {
+      evento.preventDefault();
+      return setAviso("Instagram inválido. Use só o @ (ex.: @seunome) ou cole o link do perfil.");
     }
     if (!aceite) {
       evento.preventDefault();
@@ -211,6 +217,27 @@ export function FormularioOnboarding({ perfil, cidades, instrumentos, editando }
         <p className="mt-2 text-sm text-suave">
           Só músicos logados veem seu WhatsApp. Os detalhes dos seus shows nunca aparecem para
           ninguém, só se você está livre ou ocupado.
+        </p>
+
+        <label htmlFor="instagram" className="mt-6 block text-sm font-medium">
+          Instagram <span className="font-normal text-suave">(opcional)</span>
+        </label>
+        <input
+          id="instagram"
+          name="instagram"
+          type="text"
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="@seunome"
+          maxLength={120}
+          value={instagram}
+          onChange={(e) => setInstagram(e.target.value)}
+          className="mt-2 w-full rounded-xl border border-borda bg-cartao px-4 py-3.5 text-base"
+        />
+        <p className="mt-2 text-sm text-suave">
+          Quem te encontrar pode abrir seu Instagram e ver você tocando. Pode colar o link do perfil.
         </p>
 
         <label className="mt-6 flex items-start gap-3 text-sm">

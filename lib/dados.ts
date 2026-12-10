@@ -37,7 +37,7 @@ export const obterMeuPerfil = cache(async (): Promise<MeuPerfil> => {
   const { data, error } = await supabase
     .from("perfis")
     .select(
-      `id, nome, foto_url, whatsapp, cidade_id, raio_km, onboarding_completo,
+      `id, nome, foto_url, whatsapp, instagram, cidade_id, raio_km, onboarding_completo,
        aceitou_termos_em, agenda_atualizada_em, codigo_convite,
        cidades ( nome ),
        perfil_instrumentos ( instrumento_id, instrumentos ( nome, ordem ) )`,
@@ -200,7 +200,7 @@ export async function obterPerfilPublico(id: string): Promise<PerfilPublico | nu
   const { data, error } = await supabase
     .from("perfis")
     .select(
-      `id, nome, foto_url, raio_km, agenda_atualizada_em, onboarding_completo,
+      `id, nome, foto_url, raio_km, agenda_atualizada_em, onboarding_completo, instagram,
        cidades ( nome ),
        perfil_instrumentos ( instrumentos ( nome, ordem ) )`,
     )
@@ -215,6 +215,7 @@ export async function obterPerfilPublico(id: string): Promise<PerfilPublico | nu
     foto_url: string | null;
     raio_km: number;
     agenda_atualizada_em: string | null;
+    instagram: string | null;
     cidades: { nome: string } | null;
     perfil_instrumentos: { instrumentos: { nome: string; ordem: number } | null }[];
   };
@@ -224,6 +225,7 @@ export async function obterPerfilPublico(id: string): Promise<PerfilPublico | nu
     foto_url: bruto.foto_url,
     raio_km: bruto.raio_km,
     agenda_atualizada_em: bruto.agenda_atualizada_em,
+    instagram: bruto.instagram,
     cidade_nome: bruto.cidades?.nome ?? null,
     instrumento_nomes: bruto.perfil_instrumentos
       .map((pi) => pi.instrumentos)

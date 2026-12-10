@@ -9,6 +9,7 @@ export type Perfil = {
   nome: string;
   foto_url: string | null;
   whatsapp: string | null;
+  instagram: string | null; // só o usuário, sem @
   cidade_id: number | null;
   raio_km: number;
   onboarding_completo: boolean;
@@ -65,6 +66,7 @@ export type PerfilPublico = {
   raio_km: number;
   agenda_atualizada_em: string | null;
   instrumento_nomes: string[];
+  instagram: string | null;
 };
 
 export type TipoMetrica =
@@ -72,4 +74,5 @@ export type TipoMetrica =
   | "busca_sem_resultado"
   | "clique_whatsapp"
   | "ver_perfil"
-  | "convite_enviado";
+  | "convite_enviado"
+  | "clique_instagram";

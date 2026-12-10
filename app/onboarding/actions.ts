@@ -5,6 +5,7 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { normalizarInstagram } from "@/lib/instagram";
 import { normalizarWhatsApp } from "@/lib/whatsapp";
 
 export type EstadoFormulario = { erro: string | null };
@@ -25,6 +26,15 @@ const esquema = z.object({
       return z.NEVER;
     }
     return numero;
+  }),
+  // Opcional: vazio = sem Instagram
+  instagram: z.string().transform((valor, ctx) => {
+    const usuario = normalizarInstagram(valor);
+    if (usuario === null) {
+      ctx.addIssue({ code: "custom", message: "Instagram inválido. Use só o @ (ex.: @seunome)." });
+      return z.NEVER;
+    }
+    return usuario || null;
   }),
   aceite: z.literal("sim", { message: "Para continuar, aceite os Termos e a Política de Privacidade." }),
 });
@@ -48,6 +58,7 @@ export async function salvarOnboarding(
     raio_km: formData.get("raio_km"),
     nome: formData.get("nome") ?? "",
     whatsapp: formData.get("whatsapp") ?? "",
+    instagram: formData.get("instagram") ?? "",
     aceite: formData.get("aceite"),
   });
   if (!resultado.success) {
@@ -84,6 +95,7 @@ export async function salvarOnboarding(
     .update({
       nome: dados.nome,
       whatsapp: dados.whatsapp,
+      instagram: dados.instagram,
       cidade_id: dados.cidade_id,
       raio_km: dados.raio_km,
       // Guarda a data do PRIMEIRO aceite (prova de consentimento — LGPD)

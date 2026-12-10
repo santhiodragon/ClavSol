@@ -47,6 +47,7 @@ export default async function MeuPerfilPagina() {
         <Linha rotulo="Cidade" valor={perfil.cidade_nome ?? "—"} />
         <Linha rotulo="Topa ir até" valor={`${perfil.raio_km} km`} />
         <Linha rotulo="WhatsApp" valor={perfil.whatsapp ? formatarWhatsApp(perfil.whatsapp) : "—"} />
+        <Linha rotulo="Instagram" valor={perfil.instagram ? `@${perfil.instagram}` : "—"} />
       </dl>
 
       <Link

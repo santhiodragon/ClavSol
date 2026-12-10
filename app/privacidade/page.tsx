@@ -27,7 +27,7 @@ export default function Privacidade() {
       <Secao titulo="2. Quais dados coletamos">
         <ul className="list-disc space-y-1 pl-5">
           <li>Da sua conta Google: nome, e-mail e foto.</li>
-          <li>Informados por você: nome artístico, WhatsApp, cidade, distância que topa ir e instrumentos.</li>
+          <li>Informados por você: nome artístico, WhatsApp, Instagram (opcional), cidade, distância que topa ir e instrumentos.</li>
           <li>Sua agenda: eventos (data, horário, local, cachê, observações) e períodos bloqueados.</li>
           <li>Uso do app: buscas feitas e cliques para chamar músicos, para melhorarmos o serviço.</li>
         </ul>
@@ -36,13 +36,14 @@ export default function Privacidade() {
       <Secao titulo="3. Quem vê o quê">
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            <strong>Outros músicos logados</strong> veem: nome, foto, cidade, instrumentos, WhatsApp e
+            <strong>Outros músicos logados</strong> veem: nome, foto, cidade, instrumentos, WhatsApp, Instagram (se você informar) e
             se cada dia está livre, ocupado em parte ou ocupado. Ao buscar por horário, eles podem ver se
             você está livre naquele horário.
           </li>
           <li>
             <strong>Ninguém além de você</strong> vê os detalhes dos seus eventos (nome, local,
-            horário, cachê, observações) nem o motivo dos seus bloqueios.
+            horário, cachê, observações), o motivo dos seus bloqueios nem suas preferências (como o
+            instrumento do som de show confirmado).
           </li>
           <li>Visitantes sem login não veem nenhum dado.</li>
           <li>Não vendemos nem compartilhamos seus dados com anunciantes.</li>
