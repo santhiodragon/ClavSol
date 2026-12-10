@@ -13,12 +13,13 @@ import { criarSomBaixo } from "@/lib/somBaixo";
 // - Só começa quando a página está de fato na tela: o Chrome às vezes carrega
 //   o site escondido antes da pessoa abrir (pré-carregamento), e aí a
 //   animação "rodava" sem ninguém ver.
+// - A logo completa fica ~3 s na tela. Um toque pula direto para a saída.
 // - Som: o celular bloqueia som automático. Se bloqueou, aparece "toque para
-//   ouvir"; o primeiro toque faz a pauta vibrar com o baixo. Depois que o som
-//   tocou, um toque pula para a saída.
+//   entrar"; o toque toca o baixão, a pauta vibra e a cortina já abre.
 
-const FIM = 5.1; // segundos de animação no total
-const INICIO_SAIDA = 3.6; // quando a saída começa (usado no "pular")
+const ESPERA = 2.6; // tempo extra com a logo completa parada (≈3 s no total)
+const INICIO_SAIDA = 3.6 + ESPERA; // quando a saída começa (usado no "pular")
+const FIM = 5.1 + ESPERA; // segundos de animação no total
 const HORA_DO_SOM = 0.5; // o baixo soa junto com a corda vibrando
 
 // ---------- utilidades de tempo ----------
@@ -116,9 +117,9 @@ export function Abertura() {
       const nasce = suave(janela(t, 0.1, 0.55)); // corda nasce do centro
       const vib = t > 0.55 ? 9 * Math.exp(-(t - 0.55) * 3.2) : 0; // vibração amortecida
       const vibToque = t > belisco ? 4 * Math.exp(-(t - belisco) * 3) : 0; // pauta tocada
-      const junta = suaveDupla(janela(t, 3.85, 0.45)); // volta a ser 1 linha
-      const estica = suaveDupla(janela(t, 4.15, 0.35)); // corda vai até as bordas
-      const cortina = suaveDupla(janela(t, 4.3, 0.7)); // tela se abre
+      const junta = suaveDupla(janela(t, 3.85 + ESPERA, 0.45)); // volta a ser 1 linha
+      const estica = suaveDupla(janela(t, 4.15 + ESPERA, 0.35)); // corda vai até as bordas
+      const cortina = suaveDupla(janela(t, 4.3 + ESPERA, 0.7)); // tela se abre
 
       const meia = mix(mix(0, g.meia, nasce), g.meiaTela, estica);
       // A corda se abre em 5 (as de fora saem por último), cada linha vibrando
@@ -138,7 +139,7 @@ export function Abertura() {
 
       // Nome entra em foco, com o espaçamento das letras fechando
       const foco = suave(janela(t, 1.35, 0.9));
-      const sai = suaveDupla(janela(t, 3.7, 0.4));
+      const sai = suaveDupla(janela(t, 3.7 + ESPERA, 0.4));
       palavra.style.opacity = String(foco * (1 - sai));
       palavra.style.filter = `blur(${mix(10, 0, foco) + sai * 6}px)`;
       palavra.style.letterSpacing = `${mix(0.22, -0.035, foco)}em`;
@@ -152,11 +153,11 @@ export function Abertura() {
 
       // Slogan
       const s = suave(janela(t, 2.55, 0.7));
-      slogan.style.opacity = String(s * (1 - suaveDupla(janela(t, 3.6, 0.35))));
+      slogan.style.opacity = String(s * (1 - suaveDupla(janela(t, 3.6 + ESPERA, 0.35))));
       slogan.style.transform = `translateY(${mix(6, 0, s)}px)`;
       slogan.style.letterSpacing = `${mix(0.4, 0.22, s)}em`;
 
-      // "toque para ouvir": só se o som ainda não tocou (celular bloqueou)
+      // "toque para entrar": só se o som ainda não tocou (celular bloqueou)
       const semSom = som?.pode() ?? false;
       const alvoDica = semSom && t > 1.4 && t < INICIO_SAIDA ? 1 : 0;
       const atual = parseFloat(dica.style.opacity || "0");
@@ -197,12 +198,11 @@ export function Abertura() {
       som = criarSomBaixo();
       aoTocar.current = () => {
         if (som?.pode()) {
-          // O som estava bloqueado: o toque libera, a pauta vibra junto
+          // O som estava bloqueado: o toque libera o baixão e a pauta vibra
           som.tocar();
           belisco = t;
-        } else if (t < INICIO_SAIDA) {
-          t = INICIO_SAIDA; // pula para a saída
         }
+        if (t < INICIO_SAIDA) t = INICIO_SAIDA; // e já pula para a saída
       };
       quadroId = requestAnimationFrame(laco);
     }
@@ -239,7 +239,7 @@ export function Abertura() {
           <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
           <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a8 8 0 0 1 0 11" />
         </svg>
-        toque para ouvir
+        toque para entrar
       </p>
     </div>
   );
