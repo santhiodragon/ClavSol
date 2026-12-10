@@ -54,8 +54,10 @@ body {
   position: relative; font-weight: 600; letter-spacing: -0.035em; line-height: 1; white-space: pre;
 }
 .logo-clave {
-  position: relative; width: 0.58em; height: 1.42em; margin-left: 0.03em; margin-top: 0.1em;
-  overflow: visible; color: var(--color-destaque);
+  /* Medidas tiradas da clave (1 espaço da pauta = 0,1775em). O deslocamento
+     põe o espiral exatamente na linha do Sol (2ª de cima). */
+  position: relative; width: 0.451em; height: 1.509em; margin-left: 0.14em;
+  transform: translateY(0.0362em); overflow: visible; color: var(--color-destaque);
 }
 .logo-slogan {
   margin-top: 0.55em; font-size: max(13px, 0.21em); font-weight: 400; letter-spacing: 0.22em;

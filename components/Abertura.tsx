@@ -77,7 +77,6 @@ export function Abertura() {
     const marca = $<HTMLElement>(".logo-marca");
     const palavra = $<HTMLElement>(".logo-palavra");
     const traco = $<SVGPathElement>(".traco");
-    const bola = $<SVGElement>(".bola");
     const ponto = $<SVGElement>(".ponto");
     const slogan = $<HTMLElement>(".logo-slogan");
     const dica = $<HTMLElement>(".abertura-dica");
@@ -135,10 +134,9 @@ export function Abertura() {
 
       // Clave escrita como assinatura
       const escreve = suaveDupla(janela(t, 1.85, 0.9));
-      traco.style.strokeDasharray = "1 1";
-      traco.style.strokeDashoffset = String(1 - escreve);
+      // A clave aparece de cima pra baixo, como se fosse escrita
+      traco.style.clipPath = `inset(0 0 ${(1 - escreve) * 100}% 0)`;
       traco.style.opacity = String(escreve > 0 ? 1 - sai : 0);
-      bola.style.opacity = String(janela(t, 1.85, 0.2) * (1 - sai));
       ponto.style.opacity = String(janela(t, 2.6, 0.3) * (1 - sai));
 
       // Slogan
