@@ -44,3 +44,32 @@ export type Bloqueio = {
   data_fim: string;
   motivo: string | null;
 };
+
+// Resultado da busca (só dados públicos)
+export type MusicoDisponivel = {
+  id: string;
+  nome: string;
+  foto_url: string | null;
+  cidade: string;
+  distancia_km: number;
+  agenda_atualizada_em: string | null;
+  instrumentos: string[];
+};
+
+// Perfil de outro músico (o que qualquer usuário logado pode ver)
+export type PerfilPublico = {
+  id: string;
+  nome: string;
+  foto_url: string | null;
+  cidade_nome: string | null;
+  raio_km: number;
+  agenda_atualizada_em: string | null;
+  instrumento_nomes: string[];
+};
+
+export type TipoMetrica =
+  | "busca"
+  | "busca_sem_resultado"
+  | "clique_whatsapp"
+  | "ver_perfil"
+  | "convite_enviado";

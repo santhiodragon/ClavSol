@@ -4,7 +4,16 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import type { Bloqueio, Cidade, Evento, Instrumento, MeuPerfil } from "@/lib/tipos";
+import type {
+  Bloqueio,
+  Cidade,
+  Evento,
+  Instrumento,
+  MeuPerfil,
+  MusicoDisponivel,
+  PerfilPublico,
+  TipoMetrica,
+} from "@/lib/tipos";
 
 // Usuário logado (ou manda para /entrar). "cache" evita repetir a
 // consulta várias vezes na mesma página.
@@ -135,4 +144,103 @@ export async function listarBloqueios(inicio: string, fim: string): Promise<Bloq
     .order("data_inicio");
   if (error) throw new Error(`Erro ao carregar bloqueios: ${error.message}`);
   return data as Bloqueio[];
+}
+
+// ---------------------------------------------------------------------
+// BUSCA (módulo 3). Tudo passa por funções do banco que devolvem só
+// dados públicos: nunca local, cachê ou nome dos shows de ninguém.
+// ---------------------------------------------------------------------
+export async function buscarDisponiveis(filtro: {
+  instrumentoId: number;
+  data: string;
+  cidadeId: number;
+  raioKm: number;
+}): Promise<MusicoDisponivel[]> {
+  await obterUsuario();
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("buscar_disponiveis", {
+    p_instrumento_id: filtro.instrumentoId,
+    p_data: filtro.data,
+    p_cidade_id: filtro.cidadeId,
+    p_raio_km: filtro.raioKm,
+  });
+  if (error) throw new Error(`Erro na busca: ${error.message}`);
+  return (data ?? []) as MusicoDisponivel[];
+}
+
+// Perfil de outro músico (só cadastros completos aparecem, pelo RLS)
+export async function obterPerfilPublico(id: string): Promise<PerfilPublico | null> {
+  await obterUsuario();
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase
+    .from("perfis")
+    .select(
+      `id, nome, foto_url, raio_km, agenda_atualizada_em, onboarding_completo,
+       cidades ( nome ),
+       perfil_instrumentos ( instrumentos ( nome, ordem ) )`,
+    )
+    .eq("id", id)
+    .eq("onboarding_completo", true)
+    .maybeSingle();
+  if (error || !data) return null;
+
+  const bruto = data as unknown as {
+    id: string;
+    nome: string;
+    foto_url: string | null;
+    raio_km: number;
+    agenda_atualizada_em: string | null;
+    cidades: { nome: string } | null;
+    perfil_instrumentos: { instrumentos: { nome: string; ordem: number } | null }[];
+  };
+  return {
+    id: bruto.id,
+    nome: bruto.nome,
+    foto_url: bruto.foto_url,
+    raio_km: bruto.raio_km,
+    agenda_atualizada_em: bruto.agenda_atualizada_em,
+    cidade_nome: bruto.cidades?.nome ?? null,
+    instrumento_nomes: bruto.perfil_instrumentos
+      .map((pi) => pi.instrumentos)
+      .filter((i): i is { nome: string; ordem: number } => Boolean(i))
+      .sort((a, b) => a.ordem - b.ordem)
+      .map((i) => i.nome),
+  };
+}
+
+// WhatsApp de um músico (só para o botão "Chamar"; nunca vai para a tela)
+export async function obterWhatsApp(id: string): Promise<{ nome: string; whatsapp: string } | null> {
+  await obterUsuario();
+  const supabase = await criarClienteServidor();
+  const { data } = await supabase
+    .from("perfis")
+    .select("nome, whatsapp")
+    .eq("id", id)
+    .eq("onboarding_completo", true)
+    .maybeSingle();
+  if (!data?.whatsapp) return null;
+  return { nome: data.nome, whatsapp: data.whatsapp };
+}
+
+// Dias ocupados de um músico entre duas datas (sem detalhe nenhum)
+export async function diasOcupados(id: string, inicio: string, fim: string): Promise<string[]> {
+  await obterUsuario();
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("dias_ocupados", {
+    p_perfil_id: id,
+    p_inicio: inicio,
+    p_fim: fim,
+  });
+  if (error) return [];
+  return (data ?? []) as string[];
+}
+
+// Registra uma métrica de uso. Nunca derruba a página se falhar.
+export async function registrarMetrica(tipo: TipoMetrica, dados: Record<string, unknown> = {}) {
+  try {
+    const supabase = await criarClienteServidor();
+    await supabase.from("metricas").insert({ tipo, dados });
+  } catch {
+    // métrica é "bom ter": se falhar, segue a vida
+  }
 }

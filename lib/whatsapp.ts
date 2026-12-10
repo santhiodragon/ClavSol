@@ -30,3 +30,22 @@ export function mascararWhatsApp(entrada: string): string {
 export function linkWhatsApp(numero: string, mensagem: string): string {
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`;
 }
+
+// Mensagem pronta para chamar um músico para um freela
+export function mensagemFreela(opcoes: {
+  nome: string;
+  instrumento?: string | null;
+  data?: string | null; // "sáb, 19/12"
+  cidade?: string | null;
+}): string {
+  const primeiroNome = opcoes.nome.split(" ")[0];
+  const partes = [`Oi, ${primeiroNome}! Te achei pelo app Tá Livre.`];
+  if (opcoes.data) {
+    const onde = opcoes.cidade ? ` em ${opcoes.cidade}` : "";
+    const oque = opcoes.instrumento ? ` pra tocar ${opcoes.instrumento.toLowerCase()}` : "";
+    partes.push(`Tenho um evento ${opcoes.data}${onde}. Você tá livre${oque}?`);
+  } else {
+    partes.push("Queria trocar uma ideia sobre um freela. Bora?");
+  }
+  return partes.join(" ");
+}

@@ -114,3 +114,19 @@ export function diasDesde(momentoISO: string | null): number | null {
   const ms = Date.now() - new Date(momentoISO).getTime();
   return Math.max(0, Math.floor(ms / 86_400_000));
 }
+
+// Texto do selo "agenda atualizada…" e se ela é recente (até 14 dias)
+export function descreverAtualizacao(momentoISO: string | null): {
+  texto: string;
+  recente: boolean;
+} {
+  const dias = diasDesde(momentoISO);
+  if (dias === null) return { texto: "Agenda nunca atualizada", recente: false };
+  const texto =
+    dias === 0
+      ? "Agenda atualizada hoje"
+      : dias === 1
+        ? "Agenda atualizada ontem"
+        : `Agenda atualizada há ${dias} dias`;
+  return { texto, recente: dias <= 14 };
+}
