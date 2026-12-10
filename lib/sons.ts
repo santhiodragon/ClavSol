@@ -2,8 +2,8 @@
 //
 // - tique():   "roleta" ao rolar a roda de horário (um tique por número)
 // - toque():   toque suave em botões, links e no calendário
-// - sucesso(): show salvo: caixa registradora clássica (teclas, "CHING!",
-//              gaveta abrindo, brilho de "lucro" e gaveta fechando)
+// - sucesso(): show salvo: o "ka-CHING" de caixa registradora tocado por
+//              instrumentos (aro de caixa + sino/vibrafone + baixo suave)
 //
 // Regras:
 // - Celular só libera som depois do 1º toque na tela; até lá, fica em silêncio.
@@ -114,67 +114,20 @@ function metal(
   }
 }
 
-// Sino da caixa registradora: fundamental forte + parciais metálicas
-// (1,003 levemente desafinado = o "brilho" que vibra no sino de verdade)
+// Sino do "CHING", medido do som de referência (caixa registradora):
+// nota principal ~1380 Hz e parciais em 2,61x, 4,6x, 5,2x e 6,9x. Aqui fica
+// mais "instrumento" (a nota principal manda, os metais ficam por baixo) e
+// afinado em Fá (1396,9 Hz). Cada parcial: [multiplicador, volume, duração s]
 const SINO_CAIXA: [number, number, number][] = [
-  [1, 1, 1.4],
-  [1.003, 0.8, 1.4],
-  [2, 0.35, 0.9],
-  [2.76, 0.3, 0.6],
-  [3.99, 0.16, 0.35],
-  [5.4, 0.1, 0.22],
+  [1, 1, 1.3],
+  [2.607, 0.55, 0.8],
+  [4.596, 0.25, 0.35],
+  [5.21, 0.1, 0.25],
+  [6.87, 0.06, 0.15],
 ];
-
-// Gaveta correndo nos trilhos: ruído grave com "trepidação" das rodinhas
-function gaveta(c: BaseAudioContext, saida: AudioNode, t: number, dur: number, pico: number) {
-  const fonte = c.createBufferSource();
-  fonte.buffer = bufferDeRuido(c);
-  fonte.loop = true;
-  const filtro = c.createBiquadFilter();
-  filtro.type = "lowpass";
-  filtro.frequency.value = 1100;
-  const g = c.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.linearRampToValueAtTime(pico, t + dur * 0.35);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  // Trepidação: o volume "treme" 38 vezes por segundo
-  const trem = c.createGain();
-  trem.gain.value = 0.6;
-  const lfo = c.createOscillator();
-  lfo.frequency.value = 38;
-  const prof = c.createGain();
-  prof.gain.value = 0.4;
-  lfo.connect(prof).connect(trem.gain);
-  fonte.connect(filtro).connect(g).connect(trem).connect(saida);
-  fonte.start(t);
-  fonte.stop(t + dur + 0.02);
-  lfo.start(t);
-  lfo.stop(t + dur + 0.02);
-}
-
-// Batida seca (gaveta chegando no fim do trilho)
-function batida(c: BaseAudioContext, saida: AudioNode, t: number, pico: number) {
-  const osc = c.createOscillator();
-  osc.frequency.setValueAtTime(140, t);
-  osc.frequency.exponentialRampToValueAtTime(65, t + 0.06);
-  const g = envelope(c, t, pico, 0.08, 0.002);
-  osc.connect(g).connect(saida);
-  osc.start(t);
-  osc.stop(t + 0.12);
-  estalo(c, saida, t, 900, 1.5, pico * 0.9, 0.035);
-}
-
-// "Lucro": brilho de moedas subindo num acorde maior (Dó, Mi, Sol, Dó)
-const BRILHO: [number, number][] = [
-  [0, 2093],
-  [0.055, 2637],
-  [0.11, 3136],
-  [0.165, 4186],
-];
-const MOEDA: [number, number, number][] = [
-  [1, 1, 0.22],
-  [2.76, 0.25, 0.1],
-];
+const NOTA_SINO = 1396.9; // Fá agudo (F6)
+const NOTA_BAIXO = 87.31; // Fá grave (F2), 4 oitavas abaixo do sino
+const TREMOLO_HZ = 11.4; // o "vibrato" do sino original (igual ao motor do vibrafone)
 
 // ---------- os 3 sons (versões que recebem o contexto, usadas também para
 // gerar a prévia em arquivo) ----------
@@ -199,23 +152,48 @@ export function somToque(c: BaseAudioContext, saida: AudioNode, t: number) {
   osc.stop(t + 0.1);
 }
 
-export function somSucesso(c: BaseAudioContext, saida: AudioNode, t: number, comBrilho = true) {
-  // 1) teclas da caixa: "tec-tec"
-  estalo(c, saida, t, 2600, 3, 0.12, 0.018);
-  estalo(c, saida, t + 0.05, 3000, 3, 0.1, 0.016);
-  // 2) "CHING!": o sino (com o golpe do martelinho)
-  estalo(c, saida, t + 0.1, 7000, 0.8, 0.1, 0.02);
-  metal(c, saida, t + 0.1, 1760, 0.11, SINO_CAIXA);
-  // 3) gaveta abrindo e batendo no fim
-  gaveta(c, saida, t + 0.13, 0.32, 0.09);
-  batida(c, saida, t + 0.45, 0.13);
-  // 4) "lucro": brilho de moedas subindo
-  if (comBrilho) {
-    for (const [atraso, freq] of BRILHO) metal(c, saida, t + 0.5 + atraso, freq, 0.035, MOEDA);
+export function somSucesso(c: BaseAudioContext, saida: AudioNode, t: number) {
+  // 1) "KA": aro de caixa (cross-stick) no lugar da alavanca da caixa
+  const corpo = c.createOscillator();
+  corpo.frequency.setValueAtTime(240, t);
+  corpo.frequency.exponentialRampToValueAtTime(190, t + 0.04);
+  const gCorpo = envelope(c, t, 0.08, 0.05, 0.001);
+  corpo.connect(gCorpo).connect(saida);
+  corpo.start(t);
+  corpo.stop(t + 0.08);
+  estalo(c, saida, t, 620, 2.5, 0.22, 0.07); // a madeira do aro
+  estalo(c, saida, t + 0.035, 820, 2, 0.1, 0.045); // o "repique" (no original são 2 estalos)
+  estalo(c, saida, t, 10000, 1.5, 0.035, 0.03); // chiadinho agudo (como no original)
+
+  // 2) "CHING" 0,18 s depois: sino com tremolo, como um vibrafone
+  const tg = t + 0.18;
+  const bus = c.createGain();
+  bus.gain.value = 0.78;
+  const lfo = c.createOscillator();
+  lfo.frequency.value = TREMOLO_HZ;
+  const prof = c.createGain();
+  prof.gain.value = 0.22; // tremolo leve
+  lfo.connect(prof).connect(bus.gain);
+  bus.connect(saida);
+  lfo.start(tg);
+  lfo.stop(tg + 1.5);
+  estalo(c, saida, tg, 9500, 2, 0.05, 0.02); // baqueta batendo no metal
+  metal(c, bus, tg, NOTA_SINO, 0.09, SINO_CAIXA);
+
+  // 3) Um baixo suave na mesma nota, por baixo (dá "corpo" e cara de música)
+  const harmonicos: [number, number][] = [
+    [1, 1],
+    [2, 0.5],
+    [3, 0.22],
+  ];
+  for (const [h, amp] of harmonicos) {
+    const osc = c.createOscillator();
+    osc.frequency.value = NOTA_BAIXO * h;
+    const g = envelope(c, tg, 0.07 * amp, 0.7 / h, 0.006);
+    osc.connect(g).connect(saida);
+    osc.start(tg);
+    osc.stop(tg + 0.8);
   }
-  // 5) gaveta fechando
-  gaveta(c, saida, t + 0.85, 0.16, 0.06);
-  batida(c, saida, t + 1.01, 0.1);
 }
 
 // ---------- uso no app ----------
