@@ -67,18 +67,22 @@ export function FormularioEvento({ evento, dataInicial, cidadeInicial, cidades }
           <label htmlFor="hora_inicio" className={rotulo}>
             Começa
           </label>
-          <CampoHorario id="hora_inicio" name="hora_inicio" valorInicial={evento?.hora_inicio} className={campo} />
+          <div className="mt-2">
+            <CampoHorario id="hora_inicio" name="hora_inicio" valorInicial={evento?.hora_inicio} rotulo="Começa" />
+          </div>
         </div>
         <div>
           <label htmlFor="hora_fim" className={rotulo}>
             Termina
           </label>
-          <CampoHorario id="hora_fim" name="hora_fim" valorInicial={evento?.hora_fim} className={campo} />
+          <div className="mt-2">
+            <CampoHorario id="hora_fim" name="hora_fim" valorInicial={evento?.hora_fim} rotulo="Termina" />
+          </div>
         </div>
       </div>
 
       <p className="-mt-3 text-xs text-suave">
-        Com horário, você continua aparecendo nas buscas de outros períodos do dia. Sem horário, o dia
+        Toque para digitar ou arraste para cima e para baixo. Com horário, você continua aparecendo nas buscas de outros períodos do dia. Sem horário, o dia
         todo fica ocupado.
       </p>
 

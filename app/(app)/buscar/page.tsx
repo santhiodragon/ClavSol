@@ -114,16 +114,12 @@ export default async function Buscar({ searchParams }: PageProps<"/buscar">) {
           <legend className="text-sm font-medium">Horário do evento (opcional)</legend>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="inicio" className="sr-only">
-                Começa
-              </label>
-              <CampoHorario id="inicio" name="inicio" valorInicial={horaInicio} vazio="Começa…" className={campo} />
+              <p className="mt-2 text-xs text-suave">Começa</p>
+              <CampoHorario id="inicio" name="inicio" valorInicial={horaInicio} rotulo="Começa" />
             </div>
             <div>
-              <label htmlFor="fim" className="sr-only">
-                Termina
-              </label>
-              <CampoHorario id="fim" name="fim" valorInicial={horaFim} vazio="Termina…" className={campo} />
+              <p className="mt-2 text-xs text-suave">Termina</p>
+              <CampoHorario id="fim" name="fim" valorInicial={horaFim} rotulo="Termina" />
             </div>
           </div>
           <p className="mt-1.5 text-xs text-suave">
