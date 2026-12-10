@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { BotaoVoltar } from "@/components/BotaoVoltar";
-import { diasOcupados, obterMeuPerfil, obterPerfilPublico, registrarMetrica } from "@/lib/dados";
+import { disponibilidadeDias, obterMeuPerfil, obterPerfilPublico, registrarMetrica } from "@/lib/dados";
 import { dataCurta, descreverAtualizacao, diaEMes, ehDataValida, hojeSP, somarDias } from "@/lib/datas";
 import { IconeWhatsApp } from "../../buscar/CartaoMusico";
 
@@ -20,7 +20,7 @@ export default async function PerfilMusico({ params, searchParams }: PageProps<"
 
   const hoje = hojeSP();
   const fim = somarDias(hoje, DIAS_MOSTRADOS - 1);
-  const ocupados = new Set(await diasOcupados(id, hoje, fim));
+  const situacao = await disponibilidadeDias(id, hoje, fim);
   const ehVoce = musico.id === eu.id;
 
   if (!ehVoce) await registrarMetrica("ver_perfil", { perfil: id });
@@ -30,7 +30,8 @@ export default async function PerfilMusico({ params, searchParams }: PageProps<"
 
   // Leva os filtros da busca para a mensagem do WhatsApp
   const contexto = new URLSearchParams();
-  for (const chave of ["data", "instrumento", "cidade"]) if (texto(chave)) contexto.set(chave, texto(chave));
+  for (const chave of ["data", "inicio", "fim", "instrumento", "cidade"])
+    if (texto(chave)) contexto.set(chave, texto(chave));
   const sufixo = contexto.size ? `?${contexto}` : "";
 
   // Grade: começa no domingo desta semana e vai até cobrir 28 dias
@@ -80,19 +81,23 @@ export default async function PerfilMusico({ params, searchParams }: PageProps<"
           ))}
           {casas.map((dia) => {
             const fora = dia < hoje || dia > fim;
-            const ocupado = ocupados.has(dia);
+            const estado = situacao.get(dia); // "ocupado" | "parcial" | undefined (livre)
             const buscado = dia === dataBuscada;
+            const descricao =
+              estado === "ocupado" ? "ocupado" : estado === "parcial" ? "livre em parte do dia" : "livre";
             return (
               <span
                 key={dia}
                 role="listitem"
-                aria-label={fora ? undefined : `${diaEMes(dia)}: ${ocupado ? "ocupado" : "livre"}`}
+                aria-label={fora ? undefined : `${diaEMes(dia)}: ${descricao}`}
                 className={`flex aspect-square items-center justify-center rounded-lg text-sm ${
                   fora
                     ? "opacity-25"
-                    : ocupado
+                    : estado === "ocupado"
                       ? "bg-borda text-suave line-through"
-                      : "border border-livre/50 text-livre"
+                      : estado === "parcial"
+                        ? "border border-dashed border-destaque/70 text-destaque"
+                        : "border border-livre/50 text-livre"
                 } ${buscado ? "ring-2 ring-destaque ring-offset-2 ring-offset-cartao" : ""}`}
               >
                 {Number(dia.slice(8))}
@@ -101,9 +106,13 @@ export default async function PerfilMusico({ params, searchParams }: PageProps<"
           })}
         </div>
 
-        <ul className="mt-3 flex gap-4 text-xs text-suave" aria-label="Legenda">
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-suave" aria-label="Legenda">
           <li className="flex items-center gap-1.5">
             <span className="h-3 w-3 rounded border border-livre/50" aria-hidden="true" /> Livre
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded border border-dashed border-destaque/70" aria-hidden="true" /> Parte
+            do dia
           </li>
           <li className="flex items-center gap-1.5">
             <span className="h-3 w-3 rounded bg-borda" aria-hidden="true" /> Ocupado

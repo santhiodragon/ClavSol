@@ -155,6 +155,8 @@ export async function buscarDisponiveis(filtro: {
   data: string;
   cidadeId: number;
   raioKm: number;
+  horaInicio: string | null; // "21:00"
+  horaFim: string | null;
 }): Promise<MusicoDisponivel[]> {
   await obterUsuario();
   const supabase = await criarClienteServidor();
@@ -163,6 +165,8 @@ export async function buscarDisponiveis(filtro: {
     p_data: filtro.data,
     p_cidade_id: filtro.cidadeId,
     p_raio_km: filtro.raioKm,
+    p_hora_inicio: filtro.horaInicio,
+    p_hora_fim: filtro.horaFim,
   });
   if (error) throw new Error(`Erro na busca: ${error.message}`);
   return (data ?? []) as MusicoDisponivel[];
@@ -222,17 +226,24 @@ export async function obterWhatsApp(id: string): Promise<{ nome: string; whatsap
   return { nome: data.nome, whatsapp: data.whatsapp };
 }
 
-// Dias ocupados de um músico entre duas datas (sem detalhe nenhum)
-export async function diasOcupados(id: string, inicio: string, fim: string): Promise<string[]> {
+// Situação de cada dia de um músico entre duas datas:
+// "ocupado" (dia todo) ou "parcial" (só alguns horários). Dia livre não vem.
+export async function disponibilidadeDias(
+  id: string,
+  inicio: string,
+  fim: string,
+): Promise<Map<string, "ocupado" | "parcial">> {
   await obterUsuario();
   const supabase = await criarClienteServidor();
-  const { data, error } = await supabase.rpc("dias_ocupados", {
+  const { data, error } = await supabase.rpc("disponibilidade_dias", {
     p_perfil_id: id,
     p_inicio: inicio,
     p_fim: fim,
   });
-  if (error) return [];
-  return (data ?? []) as string[];
+  if (error || !data) return new Map();
+  return new Map(
+    (data as { dia: string; situacao: "ocupado" | "parcial" }[]).map((d) => [d.dia, d.situacao]),
+  );
 }
 
 // Registra uma métrica de uso. Nunca derruba a página se falhar.

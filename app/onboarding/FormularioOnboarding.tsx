@@ -208,7 +208,7 @@ export function FormularioOnboarding({ perfil, cidades, instrumentos, editando }
         />
         <p className="mt-2 text-sm text-suave">
           Só músicos logados veem seu WhatsApp. Os detalhes dos seus shows nunca aparecem para
-          ninguém — só se o dia está livre ou ocupado.
+          ninguém, só se você está livre ou ocupado.
         </p>
 
         <label className="mt-6 flex items-start gap-3 text-sm">

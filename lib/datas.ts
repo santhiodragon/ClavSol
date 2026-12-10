@@ -130,3 +130,16 @@ export function descreverAtualizacao(momentoISO: string | null): {
         : `Agenda atualizada há ${dias} dias`;
   return { texto, recente: dias <= 14 };
 }
+
+// Confere "HH:MM" (ou "HH:MM:SS")
+export function ehHoraValida(texto: string | undefined | null): texto is string {
+  return Boolean(texto && /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(texto));
+}
+
+// "21:00", "23:00" → "das 21h às 23h"; só início → "a partir das 21h"
+export function faixaHorario(inicio: string | null, fim: string | null): string | null {
+  const i = formatarHora(inicio);
+  if (!i) return null;
+  const f = formatarHora(fim);
+  return f ? `das ${i} às ${f}` : `a partir das ${i}`;
+}

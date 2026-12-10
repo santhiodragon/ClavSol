@@ -1,6 +1,7 @@
 import Form from "next/form";
 import Link from "next/link";
 import { BotaoConvidar } from "@/components/BotaoConvidar";
+import { CampoHorario } from "@/components/CampoHorario";
 import {
   buscarDisponiveis,
   listarCidades,
@@ -8,7 +9,7 @@ import {
   obterMeuPerfil,
   registrarMetrica,
 } from "@/lib/dados";
-import { dataCurta, ehDataValida, hojeSP } from "@/lib/datas";
+import { dataCurta, ehDataValida, ehHoraValida, faixaHorario, hojeSP } from "@/lib/datas";
 import { CartaoMusico } from "./CartaoMusico";
 
 // Distâncias oferecidas no filtro (km)
@@ -16,7 +17,7 @@ const RAIOS = [10, 20, 40, 60, 100, 150];
 
 const campo = "mt-2 w-full rounded-xl border border-borda bg-cartao px-4 py-3.5 text-base";
 
-// BUSCAR — /buscar?instrumento=5&data=2026-12-19&cidade=1&raio=40
+// BUSCAR — /buscar?instrumento=5&data=2026-12-19&inicio=21:00&fim=23:00&cidade=1&raio=40
 export default async function Buscar({ searchParams }: PageProps<"/buscar">) {
   const params = await searchParams;
   const texto = (chave: string) => (typeof params[chave] === "string" ? (params[chave] as string) : "");
@@ -36,11 +37,22 @@ export default async function Buscar({ searchParams }: PageProps<"/buscar">) {
   const cidade = cidades.find((c) => c.id === cidadeId) ?? null;
   const raioPedido = Number(texto("raio"));
   const raio = RAIOS.includes(raioPedido) ? raioPedido : 40;
+  // Horário é opcional; sem início, o fim é ignorado
+  const horaInicio = ehHoraValida(texto("inicio")) ? texto("inicio").slice(0, 5) : null;
+  const horaFim = horaInicio && ehHoraValida(texto("fim")) ? texto("fim").slice(0, 5) : null;
+  const horario = faixaHorario(horaInicio, horaFim);
 
   // Só busca quando o instrumento foi escolhido
   const podeBuscar = Boolean(instrumento && cidade);
   const resultados = podeBuscar
-    ? await buscarDisponiveis({ instrumentoId, data, cidadeId: cidade!.id, raioKm: raio })
+    ? await buscarDisponiveis({
+        instrumentoId,
+        data,
+        cidadeId: cidade!.id,
+        raioKm: raio,
+        horaInicio,
+        horaFim,
+      })
     : [];
 
   if (podeBuscar) {
@@ -48,6 +60,8 @@ export default async function Buscar({ searchParams }: PageProps<"/buscar">) {
       instrumento: instrumento!.nome,
       cidade: cidade!.nome,
       data,
+      inicio: horaInicio,
+      fim: horaFim,
       raio,
       resultados: resultados.length,
     });
@@ -55,7 +69,13 @@ export default async function Buscar({ searchParams }: PageProps<"/buscar">) {
 
   // Leva os filtros para o perfil e para a mensagem do WhatsApp
   const contexto = podeBuscar
-    ? `?${new URLSearchParams({ data, instrumento: instrumento!.nome, cidade: cidade!.nome })}`
+    ? `?${new URLSearchParams({
+        data,
+        instrumento: instrumento!.nome,
+        cidade: cidade!.nome,
+        ...(horaInicio ? { inicio: horaInicio } : {}),
+        ...(horaFim ? { fim: horaFim } : {}),
+      })}`
     : "";
 
   return (
@@ -64,7 +84,7 @@ export default async function Buscar({ searchParams }: PageProps<"/buscar">) {
       <p className="mt-2 text-suave">Veja quem está livre na data do seu evento.</p>
 
       <Form
-        key={`${instrumentoId}-${data}-${cidade?.id}-${raio}`}
+        key={`${instrumentoId}-${data}-${horaInicio}-${horaFim}-${cidade?.id}-${raio}`}
         action="/buscar"
         className="mt-6 space-y-4 rounded-2xl border border-borda bg-cartao/40 p-4">
         <div>
@@ -89,6 +109,28 @@ export default async function Buscar({ searchParams }: PageProps<"/buscar">) {
           </label>
           <input id="data" name="data" type="date" defaultValue={data} min={hoje} required className={campo} />
         </div>
+
+        <fieldset>
+          <legend className="text-sm font-medium">Horário do evento (opcional)</legend>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="inicio" className="sr-only">
+                Começa
+              </label>
+              <CampoHorario id="inicio" name="inicio" valorInicial={horaInicio} vazio="Começa…" className={campo} />
+            </div>
+            <div>
+              <label htmlFor="fim" className="sr-only">
+                Termina
+              </label>
+              <CampoHorario id="fim" name="fim" valorInicial={horaFim} vazio="Termina…" className={campo} />
+            </div>
+          </div>
+          <p className="mt-1.5 text-xs text-suave">
+            Com horário, aparece também quem tem show em outro período do dia (com 1h de folga). Sem
+            horário, só quem está com o dia todo livre.
+          </p>
+        </fieldset>
 
         <div className="grid grid-cols-[1fr_auto] gap-3">
           <div>
@@ -135,7 +177,8 @@ export default async function Buscar({ searchParams }: PageProps<"/buscar">) {
                 ? `1 ${instrumento!.nome.toLowerCase()} livre`
                 : `${resultados.length} livres`}
             <span className="block text-sm font-normal text-suave">
-              {dataCurta(data)} · até {raio} km de {cidade!.nome}
+              {dataCurta(data)}
+              {horario ? `, ${horario}` : " · dia todo"} · até {raio} km de {cidade!.nome}
             </span>
           </h2>
 
@@ -150,11 +193,19 @@ export default async function Buscar({ searchParams }: PageProps<"/buscar">) {
             </div>
           ) : (
             <div className="mt-4 space-y-4 rounded-2xl border border-dashed border-borda p-5">
+              {!horario && (
+                <p className="text-sm leading-relaxed text-suave">
+                  Dica: informe o horário do evento. Aí aparece também quem tem outro show no mesmo dia,
+                  em outro horário.
+                </p>
+              )}
               {raio < 150 && (
                 <Link
                   href={`/buscar?${new URLSearchParams({
                     instrumento: String(instrumentoId),
                     data,
+                    ...(horaInicio ? { inicio: horaInicio } : {}),
+                    ...(horaFim ? { fim: horaFim } : {}),
                     cidade: String(cidade!.id),
                     raio: String(RAIOS[RAIOS.indexOf(raio) + 1] ?? 150),
                   })}`}

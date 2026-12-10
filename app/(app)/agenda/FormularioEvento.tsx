@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { CampoHorario } from "@/components/CampoHorario";
 import { centavosParaCampo } from "@/lib/dinheiro";
 import type { Cidade, Evento, StatusEvento } from "@/lib/tipos";
 import { salvarEvento, type EstadoAcao } from "./actions";
@@ -66,27 +67,20 @@ export function FormularioEvento({ evento, dataInicial, cidadeInicial, cidades }
           <label htmlFor="hora_inicio" className={rotulo}>
             Começa
           </label>
-          <input
-            id="hora_inicio"
-            name="hora_inicio"
-            type="time"
-            defaultValue={evento?.hora_inicio?.slice(0, 5) ?? ""}
-            className={campo}
-          />
+          <CampoHorario id="hora_inicio" name="hora_inicio" valorInicial={evento?.hora_inicio} className={campo} />
         </div>
         <div>
           <label htmlFor="hora_fim" className={rotulo}>
             Termina
           </label>
-          <input
-            id="hora_fim"
-            name="hora_fim"
-            type="time"
-            defaultValue={evento?.hora_fim?.slice(0, 5) ?? ""}
-            className={campo}
-          />
+          <CampoHorario id="hora_fim" name="hora_fim" valorInicial={evento?.hora_fim} className={campo} />
         </div>
       </div>
+
+      <p className="-mt-3 text-xs text-suave">
+        Com horário, você continua aparecendo nas buscas de outros períodos do dia. Sem horário, o dia
+        todo fica ocupado.
+      </p>
 
       <div>
         <label htmlFor="local" className={rotulo}>

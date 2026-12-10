@@ -37,11 +37,12 @@ export default function Privacidade() {
         <ul className="list-disc space-y-1 pl-5">
           <li>
             <strong>Outros músicos logados</strong> veem: nome, foto, cidade, instrumentos, WhatsApp e
-            se cada dia está livre ou ocupado.
+            se cada dia está livre, ocupado em parte ou ocupado. Ao buscar por horário, eles podem ver se
+            você está livre naquele horário.
           </li>
           <li>
-            <strong>Ninguém além de você</strong> vê os detalhes dos seus eventos (local, horário,
-            cachê, observações) nem o motivo dos seus bloqueios.
+            <strong>Ninguém além de você</strong> vê os detalhes dos seus eventos (nome, local,
+            horário, cachê, observações) nem o motivo dos seus bloqueios.
           </li>
           <li>Visitantes sem login não veem nenhum dado.</li>
           <li>Não vendemos nem compartilhamos seus dados com anunciantes.</li>

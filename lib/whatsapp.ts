@@ -36,6 +36,7 @@ export function mensagemFreela(opcoes: {
   nome: string;
   instrumento?: string | null;
   data?: string | null; // "sáb, 19/12"
+  horario?: string | null; // "das 21h às 23h"
   cidade?: string | null;
 }): string {
   const primeiroNome = opcoes.nome.split(" ")[0];
@@ -43,7 +44,8 @@ export function mensagemFreela(opcoes: {
   if (opcoes.data) {
     const onde = opcoes.cidade ? ` em ${opcoes.cidade}` : "";
     const oque = opcoes.instrumento ? ` pra tocar ${opcoes.instrumento.toLowerCase()}` : "";
-    partes.push(`Tenho um evento ${opcoes.data}${onde}. Você tá livre${oque}?`);
+    const quando = opcoes.horario ? `${opcoes.data}, ${opcoes.horario},` : opcoes.data;
+    partes.push(`Tenho um evento ${quando}${onde}. Você tá livre${oque}?`);
   } else {
     partes.push("Queria trocar uma ideia sobre um freela. Bora?");
   }
