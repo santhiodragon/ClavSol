@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { BotaoConvidar } from "@/components/BotaoConvidar";
-import { obterMeuPerfil } from "@/lib/dados";
+import { listarInstrumentos, obterMeuPerfil, obterSomInstrumento } from "@/lib/dados";
 import { formatarWhatsApp } from "@/lib/whatsapp";
 import { sair } from "./actions";
 import { ChaveSons } from "./ChaveSons";
+import { EscolhaSom } from "./EscolhaSom";
 import { ExcluirConta } from "./ExcluirConta";
 
 // MEU PERFIL — dados, convite, sair e excluir conta
 export default async function MeuPerfilPagina() {
-  const perfil = await obterMeuPerfil();
+  const [perfil, instrumentos, somInstrumento] = await Promise.all([
+    obterMeuPerfil(),
+    listarInstrumentos(),
+    obterSomInstrumento(),
+  ]);
 
   return (
     <>
@@ -51,8 +56,9 @@ export default async function MeuPerfilPagina() {
         Editar perfil
       </Link>
 
-      <div className="mt-4">
+      <div className="mt-4 space-y-3">
         <ChaveSons />
+        <EscolhaSom instrumentos={instrumentos.map((i) => ({ id: i.id, nome: i.nome }))} atual={somInstrumento} />
       </div>
 
       <section className="mt-10">

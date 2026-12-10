@@ -68,6 +68,23 @@ export const obterMeuPerfil = cache(async (): Promise<MeuPerfil> => {
   };
 });
 
+// Instrumento que toca o som de "show confirmado" (preferência só do dono).
+// Sem escolha salva: o 1º instrumento do perfil (ou Violão).
+export const obterSomInstrumento = cache(async (): Promise<{ id: number | null; nome: string }> => {
+  const [usuario, perfil] = await Promise.all([obterUsuario(), obterMeuPerfil()]);
+  const supabase = await criarClienteServidor();
+  const { data } = await supabase
+    .from("preferencias")
+    .select("som_instrumento_id, instrumentos ( nome )")
+    .eq("perfil_id", usuario.id)
+    .maybeSingle();
+  const escolhido = data as { som_instrumento_id: number | null; instrumentos: { nome: string } | null } | null;
+  if (escolhido?.som_instrumento_id && escolhido.instrumentos) {
+    return { id: escolhido.som_instrumento_id, nome: escolhido.instrumentos.nome };
+  }
+  return { id: null, nome: perfil.instrumento_nomes[0] || "Violão" };
+});
+
 export const listarCidades = cache(async (): Promise<Cidade[]> => {
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.from("cidades").select("id, nome, uf").order("nome");

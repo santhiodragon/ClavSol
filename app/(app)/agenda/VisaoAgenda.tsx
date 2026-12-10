@@ -13,6 +13,7 @@ import { SeloAgenda } from "./SeloAgenda";
 
 export type DadosAgenda = {
   primeiroNome: string;
+  instrumentoSom: string; // instrumento escolhido no Perfil para o som de confirmado
   atualizadaEm: string | null;
   mes: string;
   hoje: string;
@@ -37,11 +38,11 @@ export function VisaoAgenda(props: DadosAgenda) {
     const url = new URL(window.location.href);
     const salvo = url.searchParams.get("salvo");
     if (!salvo) return;
-    if (salvo === "confirmado") showConfirmado();
-    else if (salvo === "pendente") showPendente();
+    if (salvo === "confirmado") showConfirmado(props.instrumentoSom);
+    else if (salvo === "pendente") showPendente(props.instrumentoSom);
     url.searchParams.delete("salvo");
     window.history.replaceState(null, "", url.pathname + url.search);
-  }, []);
+  }, [props.instrumentoSom]); // roda ao abrir (depois o aviso some da URL)
 
   function escolherDia(dia: string) {
     setDiaSelecionado(dia);

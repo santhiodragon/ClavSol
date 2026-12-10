@@ -3,6 +3,7 @@ import {
   listarCidades,
   listarEventos,
   obterMeuPerfil,
+  obterSomInstrumento,
   proximosEventos,
 } from "@/lib/dados";
 import { ehDataValida, ehMesValido, hojeSP, mesAtualSP, primeiroDia, ultimoDia } from "@/lib/datas";
@@ -28,12 +29,13 @@ export default async function Agenda({ searchParams }: PageProps<"/agenda">) {
   const inicio = primeiroDia(mes);
   const fim = ultimoDia(mes);
 
-  const [perfil, eventosDoMes, bloqueiosDoMes, proximos, cidades] = await Promise.all([
+  const [perfil, eventosDoMes, bloqueiosDoMes, proximos, cidades, somInstrumento] = await Promise.all([
     obterMeuPerfil(),
     listarEventos(inicio, fim),
     listarBloqueios(inicio, fim),
     proximosEventos(hoje, 5),
     listarCidades(),
+    obterSomInstrumento(),
   ]);
 
   return (
@@ -41,6 +43,7 @@ export default async function Agenda({ searchParams }: PageProps<"/agenda">) {
       // Recomeça o dia escolhido quando o mês/dia vem novo do servidor
       key={`${mes}-${diaSelecionado}`}
       primeiroNome={perfil.nome.split(" ")[0]}
+      instrumentoSom={somInstrumento.nome}
       atualizadaEm={perfil.agenda_atualizada_em}
       mes={mes}
       hoje={hoje}

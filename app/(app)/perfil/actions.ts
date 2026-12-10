@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -8,6 +9,21 @@ export async function sair() {
   const supabase = await criarClienteServidor();
   await supabase.auth.signOut();
   redirect("/entrar");
+}
+
+// Instrumento do som de "show confirmado" (só o dono vê: tabela preferencias)
+export async function salvarSomInstrumento(instrumentoId: number) {
+  if (!Number.isInteger(instrumentoId) || instrumentoId < 1 || instrumentoId > 32767) return;
+  const supabase = await criarClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/entrar");
+  // upsert: cria na 1ª vez, depois só troca (id inexistente é barrado pelo banco)
+  await supabase
+    .from("preferencias")
+    .upsert({ perfil_id: user.id, som_instrumento_id: instrumentoId, atualizado_em: new Date().toISOString() });
+  revalidatePath("/", "layout"); // a agenda passa a tocar o instrumento novo
 }
 
 export type EstadoExclusao = { erro: string | null };
