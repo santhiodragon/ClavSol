@@ -1,10 +1,19 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
+import localFont from "next/font/local";
 import { Abertura } from "@/components/Abertura";
 import { SonsGlobais } from "@/components/SonsGlobais";
 import "./globals.css";
 
 // Fonte Geist hospedada junto com o app (não depende do Google Fonts)
+// Fonte só do nome "Tá Livre" na logo: Outfit (SIL OFL 1.1, ver app/fontes)
+const fonteLogo = localFont({
+  src: "./fontes/outfit-600.woff2",
+  weight: "600",
+  display: "swap",
+  variable: "--fonte-logo",
+});
+
 export const metadata: Metadata = {
   // Endereço oficial: as prévias de link (WhatsApp, Instagram…) usam ele
   metadataBase: new URL("https://clav-sol.vercel.app"),
@@ -32,7 +41,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${GeistSans.variable} h-full antialiased`} suppressHydrationWarning>
+    <html
+      lang="pt-BR"
+      className={`${GeistSans.variable} ${fonteLogo.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
       <head>
         {/* A abertura toca toda vez que o site é aberto. Só pula na volta do
             login com o Google (o BotaoGoogle deixa essa marca antes de sair),

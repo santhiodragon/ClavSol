@@ -144,7 +144,7 @@ export function Abertura() {
       const sai = suaveDupla(janela(t, 3.7 + ESPERA, 0.4));
       palavra.style.opacity = String(foco * (1 - sai));
       palavra.style.filter = `blur(${mix(10, 0, foco) + sai * 6}px)`;
-      palavra.style.letterSpacing = `${mix(0.22, -0.035, foco)}em`;
+      palavra.style.letterSpacing = `${mix(0.22, -0.03, foco)}em`; // -0.03em = o da logo parada
 
       // Clave escrita como assinatura
       const escreve = suaveDupla(janela(t, 1.85, 0.9));
