@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { BotaoConvidar } from "@/components/BotaoConvidar";
+import { IconeInstagram } from "@/components/IconeInstagram";
 import { listarInstrumentos, obterMeuPerfil, obterSomInstrumento } from "@/lib/dados";
+import { linkInstagram } from "@/lib/instagram";
 import { formatarWhatsApp } from "@/lib/whatsapp";
 import { sair } from "./actions";
 import { ChaveSons } from "./ChaveSons";
@@ -47,7 +49,24 @@ export default async function MeuPerfilPagina() {
         <Linha rotulo="Cidade" valor={perfil.cidade_nome ?? "—"} />
         <Linha rotulo="Topa ir até" valor={`${perfil.raio_km} km`} />
         <Linha rotulo="WhatsApp" valor={perfil.whatsapp ? formatarWhatsApp(perfil.whatsapp) : "—"} />
-        <Linha rotulo="Instagram" valor={perfil.instagram ? `@${perfil.instagram}` : "—"} />
+        <Linha
+          rotulo="Instagram"
+          valor={
+            perfil.instagram ? (
+              // Toque abre direto no app do Instagram
+              <a
+                href={linkInstagram(perfil.instagram)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-destaque underline-offset-4 hover:underline"
+              >
+                <IconeInstagram className="h-4.5 w-4.5 shrink-0" />@{perfil.instagram}
+              </a>
+            ) : (
+              "—"
+            )
+          }
+        />
       </dl>
 
       <Link
@@ -90,11 +109,11 @@ export default async function MeuPerfilPagina() {
   );
 }
 
-function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
+function Linha({ rotulo, valor }: { rotulo: string; valor: React.ReactNode }) {
   return (
-    <div className="flex justify-between gap-4 px-5 py-4">
-      <dt className="text-suave">{rotulo}</dt>
-      <dd className="text-right font-medium">{valor}</dd>
+    <div className="flex items-center justify-between gap-4 px-5 py-4">
+      <dt className="shrink-0 text-suave">{rotulo}</dt>
+      <dd className="min-w-0 truncate text-right font-medium">{valor}</dd>
     </div>
   );
 }

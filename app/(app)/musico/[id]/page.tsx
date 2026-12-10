@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { BotaoVoltar } from "@/components/BotaoVoltar";
+import { IconeInstagram } from "@/components/IconeInstagram";
 import { disponibilidadeDias, obterMeuPerfil, obterPerfilPublico, registrarMetricaDepois } from "@/lib/dados";
 import { dataCurta, descreverAtualizacao, diaEMes, ehDataValida, hojeSP, somarDias } from "@/lib/datas";
 import { IconeWhatsApp } from "../../buscar/CartaoMusico";
@@ -74,7 +75,7 @@ export default async function PerfilMusico({ params, searchParams }: PageProps<"
           className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-borda bg-cartao px-5 py-4 hover:border-suave"
         >
           <span className="flex items-center gap-3">
-            <IconeInstagram />
+            <IconeInstagram className="h-6.5 w-6.5 text-destaque" />
             <span>
               <span className="block font-medium">Ver no Instagram</span>
               <span className="block text-sm text-suave">@{musico.instagram}</span>
@@ -163,15 +164,5 @@ export default async function PerfilMusico({ params, searchParams }: PageProps<"
         </a>
       )}
     </>
-  );
-}
-
-function IconeInstagram() {
-  return (
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" className="text-destaque">
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <circle cx="12" cy="12" r="4.2" />
-      <circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none" />
-    </svg>
   );
 }
