@@ -78,3 +78,10 @@ body {
 .abertura .logo-slogan { position: absolute; top: 100%; left: 50%; translate: -50% 0; white-space: nowrap; margin-top: 0.3em; }
 /* Estado inicial (antes do JavaScript começar): tudo escondido */
 .abertura .logo-palavra, .abertura .logo-clave > *, .abertura .logo-slogan { opacity: 0; }
+/* "toque para ouvir" (só aparece quando o celular bloqueou o som) */
+.abertura-dica {
+  position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 56px);
+  display: flex; align-items: center; justify-content: center; gap: 8px; opacity: 0;
+  font-size: 12px; letter-spacing: 0.2em; color: var(--color-suave); pointer-events: none;
+}
+.abertura-dica svg { width: 16px; height: 16px; }

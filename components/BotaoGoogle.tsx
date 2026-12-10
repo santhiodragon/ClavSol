@@ -11,12 +11,21 @@ export function BotaoGoogle() {
   async function entrar() {
     setCarregando(true);
     setErro(null);
+    // Na volta do Google, não repetir a abertura (ver app/layout.tsx)
+    try {
+      sessionStorage.setItem("pular-abertura", "1");
+    } catch {
+      // sem sessionStorage: a abertura só toca de novo, sem problema
+    }
     const supabase = criarClienteNavegador();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth/callback` },
     });
     if (error) {
+      try {
+        sessionStorage.removeItem("pular-abertura");
+      } catch {}
       setErro("Não deu para abrir o login do Google. Tente de novo.");
       setCarregando(false);
     }

@@ -7,11 +7,19 @@ import { criarSomBaixo } from "@/lib/somBaixo";
 // Abertura "Corda": uma corda dourada é tocada, vibra e se abre nas 5 linhas
 // da pauta; o nome entra em foco e a clave é escrita como uma assinatura.
 // Na saída, a pauta volta a ser uma corda e a tela se abre como uma cortina.
-// Toca toda vez que o site é aberto (navegar dentro do app não repete).
-// Tocar na tela pula para a saída.
+//
+// - Toca toda vez que o site é aberto (navegar dentro do app não repete).
+//   Só não toca na volta do login com o Google (ver BotaoGoogle).
+// - Só começa quando a página está de fato na tela: o Chrome às vezes carrega
+//   o site escondido antes da pessoa abrir (pré-carregamento), e aí a
+//   animação "rodava" sem ninguém ver.
+// - Som: o celular bloqueia som automático. Se bloqueou, aparece "toque para
+//   ouvir"; o primeiro toque faz a pauta vibrar com o baixo. Depois que o som
+//   tocou, um toque pula para a saída.
 
 const FIM = 5.1; // segundos de animação no total
 const INICIO_SAIDA = 3.6; // quando a saída começa (usado no "pular")
+const HORA_DO_SOM = 0.5; // o baixo soa junto com a corda vibrando
 
 // ---------- utilidades de tempo ----------
 const limitar = (x: number) => Math.min(1, Math.max(0, x));
@@ -31,24 +39,36 @@ function corda(x0: number, x1: number, y: number, amp: number, fase: number) {
   return d;
 }
 
+// Chama `pronto` quando a página estiver visível de verdade
+function quandoNaTela(pronto: () => void) {
+  const doc = document as Document & { prerendering?: boolean };
+  if (doc.prerendering) {
+    document.addEventListener("prerenderingchange", () => quandoNaTela(pronto), { once: true });
+  } else if (document.visibilityState === "hidden") {
+    const aoMudar = () => {
+      if (document.visibilityState === "visible") {
+        document.removeEventListener("visibilitychange", aoMudar);
+        pronto();
+      }
+    };
+    document.addEventListener("visibilitychange", aoMudar);
+  } else {
+    pronto();
+  }
+}
+
 type Geo = { cx: number; cy: number; meia: number; espaco: number; meiaTela: number };
 
 export function Abertura() {
   const [ativa, setAtiva] = useState(true);
   const raiz = useRef<HTMLDivElement>(null);
-  const pular = useRef<() => void>(() => {});
+  const aoTocar = useRef<() => void>(() => {});
 
   useEffect(() => {
     const el = raiz.current;
     if (!el) return;
-    // Tocou há menos de 1 minuto (classe posta pelo script do <head>): o CSS
-    // já esconde a abertura, então nem roda a animação
+    // Volta do login (classe posta pelo script do <head>): o CSS já esconde
     if (document.documentElement.classList.contains("sem-abertura")) return;
-    try {
-      localStorage.setItem("abertura-em", String(Date.now()));
-    } catch {
-      // navegador sem localStorage: segue normal
-    }
 
     const $ = <T extends Element>(s: string) => el.querySelector(s) as T;
     const cima = $<HTMLElement>(".abertura-metade.cima");
@@ -60,13 +80,17 @@ export function Abertura() {
     const bola = $<SVGElement>(".bola");
     const ponto = $<SVGElement>(".ponto");
     const slogan = $<HTMLElement>(".logo-slogan");
+    const dica = $<HTMLElement>(".abertura-dica");
 
     let geo: Geo | null = null;
     let quadroId = 0;
-    let t0 = 0;
-    let deslocamento = 0; // usado para pular direto para a saída
+    let t = 0; // tempo da animação em segundos
+    let ultimoQuadro = 0;
+    let belisco = -10; // quando a pessoa "tocou a pauta" (para vibrar junto com o som)
     let som: ReturnType<typeof criarSomBaixo> | null = null;
     let tentouSom = false;
+    let cancelado = false;
+    let timer = 0;
 
     function medir() {
       const r = marca.getBoundingClientRect();
@@ -85,6 +109,7 @@ export function Abertura() {
       const g = geo;
       const nasce = suave(janela(t, 0.1, 0.55)); // corda nasce do centro
       const vib = t > 0.55 ? 9 * Math.exp(-(t - 0.55) * 3.2) : 0; // vibração amortecida
+      const vibToque = t > belisco ? 4 * Math.exp(-(t - belisco) * 3) : 0; // pauta tocada
       const abre = suaveDupla(janela(t, 1.05, 0.7)); // vira 5 linhas
       const junta = suaveDupla(janela(t, 3.85, 0.45)); // volta a ser 1 linha
       const estica = suaveDupla(janela(t, 4.15, 0.35)); // corda vai até as bordas
@@ -94,8 +119,8 @@ export function Abertura() {
       const dourado = limitar(1 - abre + junta);
       linhas.forEach((p, i) => {
         const y = mix(g.cy, g.cy + (i - 2) * g.espaco, abre * (1 - junta));
-        const amp = vib * (1 - abre) * (i % 2 ? -1 : 1);
-        p.setAttribute("d", corda(g.cx - meia, g.cx + meia, y, amp, t * 55));
+        const amp = (vib * (1 - abre) + vibToque) * (i % 2 ? -1 : 1);
+        p.setAttribute("d", corda(g.cx - meia, g.cx + meia, y, amp, t * 55 + i));
         p.setAttribute("stroke", dourado > 0.5 ? "var(--color-destaque)" : "var(--color-texto)");
         p.setAttribute("stroke-width", String(mix(1, 1.6, dourado)));
         p.style.opacity = String(mix(0.16, 0.9, dourado) * (nasce > 0 ? 1 : 0) * (1 - cortina));
@@ -122,49 +147,58 @@ export function Abertura() {
       slogan.style.transform = `translateY(${mix(6, 0, s)}px)`;
       slogan.style.letterSpacing = `${mix(0.4, 0.22, s)}em`;
 
+      // "toque para ouvir": só se o som ainda não tocou (celular bloqueou)
+      const semSom = som?.pode() ?? false;
+      const alvoDica = semSom && t > 1.4 && t < INICIO_SAIDA ? 1 : 0;
+      const atual = parseFloat(dica.style.opacity || "0");
+      dica.style.opacity = String(atual + (alvoDica - atual) * 0.12);
+
       cima.style.transform = `translateY(${-cortina * 100}%)`;
       baixo.style.transform = `translateY(${cortina * 100}%)`;
     }
 
     function laco(agora: number) {
-      const t = (agora - t0) / 1000 + deslocamento;
-      desenhar(t);
-      // O "baixão" junto com a corda vibrando (tenta 1 vez sozinho)
-      if (t >= 0.5 && !tentouSom) {
+      // Soma o tempo quadro a quadro (no máximo 0,1 s por quadro): se a aba
+      // sair da tela no meio, a animação pausa em vez de "pular" para o fim
+      if (ultimoQuadro) t += Math.min(0.1, (agora - ultimoQuadro) / 1000);
+      ultimoQuadro = agora;
+      if (t >= HORA_DO_SOM && !tentouSom) {
         tentouSom = true;
-        som?.tocar();
+        som?.tocar(); // tenta sozinho 1 vez
       }
+      desenhar(t);
       if (t < FIM) quadroId = requestAnimationFrame(laco);
       else setAtiva(false);
     }
 
-    // Quem pede menos movimento: logo parada por um instante e some
-    const reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    let cancelado = false;
-    let timer = 0;
-    document.fonts.ready.then(() => {
-      if (cancelado) return;
+    function comecar() {
+      if (cancelado || !el) return;
       medir();
-      if (reduzido) {
+      // Quem pede menos movimento: logo parada por um instante e some
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         desenhar(3.0);
         timer = window.setTimeout(() => {
           el.style.transition = "opacity 0.4s";
           el.style.opacity = "0";
           timer = window.setTimeout(() => setAtiva(false), 400);
         }, 900);
-        pular.current = () => setAtiva(false);
+        aoTocar.current = () => setAtiva(false);
         return;
       }
-      t0 = performance.now();
       som = criarSomBaixo();
-      pular.current = () => {
-        som?.tocar(); // se o navegador bloqueou o som, o toque na tela libera
-        const t = (performance.now() - t0) / 1000 + deslocamento;
-        if (t < INICIO_SAIDA) deslocamento += INICIO_SAIDA - t;
+      aoTocar.current = () => {
+        if (som?.pode()) {
+          // O som estava bloqueado: o toque libera, a pauta vibra junto
+          som.tocar();
+          belisco = t;
+        } else if (t < INICIO_SAIDA) {
+          t = INICIO_SAIDA; // pula para a saída
+        }
       };
       quadroId = requestAnimationFrame(laco);
-    });
+    }
+
+    document.fonts.ready.then(() => quandoNaTela(comecar));
 
     const aoRedimensionar = () => medir();
     window.addEventListener("resize", aoRedimensionar);
@@ -180,7 +214,7 @@ export function Abertura() {
   if (!ativa) return null;
 
   return (
-    <div ref={raiz} className="abertura" onClick={() => pular.current()} aria-hidden="true">
+    <div ref={raiz} className="abertura" onClick={() => aoTocar.current()} aria-hidden="true">
       <div className="abertura-metade cima" />
       <div className="abertura-metade baixo" />
       <svg className="abertura-cordas" fill="none" strokeLinecap="round">
@@ -191,6 +225,13 @@ export function Abertura() {
         <path />
       </svg>
       <Logo />
+      <p className="abertura-dica">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+          <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a8 8 0 0 1 0 11" />
+        </svg>
+        toque para ouvir
+      </p>
     </div>
   );
 }

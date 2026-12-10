@@ -23,13 +23,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${GeistSans.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
-        {/* A abertura toca toda vez que o site é aberto. Só pula se ela tocou
-            há menos de 1 minuto (ex.: a volta do login com o Google), para
-            não aparecer duas vezes seguidas. */}
+        {/* A abertura toca toda vez que o site é aberto. Só pula na volta do
+            login com o Google (o BotaoGoogle deixa essa marca antes de sair),
+            para não aparecer duas vezes seguidas. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var v=+localStorage.getItem('abertura-em');if(v&&Date.now()-v<60000)document.documentElement.classList.add('sem-abertura')}catch(e){}",
+              "try{if(sessionStorage.getItem('pular-abertura')){sessionStorage.removeItem('pular-abertura');document.documentElement.classList.add('sem-abertura')}}catch(e){}",
           }}
         />
       </head>

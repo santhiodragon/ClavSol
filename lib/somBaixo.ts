@@ -4,6 +4,7 @@
 // Importante: celulares e navegadores bloqueiam som automático até a pessoa
 // tocar na tela. Então o som toca sozinho só onde o navegador deixa; onde não
 // deixa, ele toca no primeiro toque na tela durante a abertura.
+// No iPhone, com a chave do silencioso ligada, o som não sai (regra do iOS).
 
 const NOTA_HZ = 65.41; // Dó grave (C2: 3ª casa da corda Lá do baixo), afinação A=440
 const DURACAO = 2.6; // segundos
@@ -45,7 +46,7 @@ export function criarSomBaixo() {
   try {
     ctx = new AudioContext();
   } catch {
-    return { tocar: () => {}, fechar: () => {} };
+    return { tocar: () => {}, pode: () => false, fechar: () => {} };
   }
 
   function soar() {
@@ -74,6 +75,8 @@ export function criarSomBaixo() {
         if (ctx?.state === "running") soar();
       }, () => {});
     },
+    // Ainda dá para tocar? (falso se já tocou ou se a abertura acabou)
+    pode: () => ctx !== null && !tocado && aberto,
     fechar() {
       aberto = false;
       // Espera o som terminar antes de liberar o áudio
