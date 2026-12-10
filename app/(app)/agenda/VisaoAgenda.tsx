@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { sucesso } from "@/lib/sons";
+import { showConfirmado, showPendente } from "@/lib/sons";
 import { BotaoConfirmar } from "@/components/BotaoConfirmar";
 import { dataCurta, dataPorExtenso } from "@/lib/datas";
 import type { Bloqueio, Evento } from "@/lib/tipos";
@@ -30,11 +30,15 @@ export function VisaoAgenda(props: DadosAgenda) {
   const [diaSelecionado, setDiaSelecionado] = useState(props.diaSelecionado);
   const d = { ...props, diaSelecionado };
 
-  // Acabou de salvar um show: toca o "ka-ching" e limpa o aviso do endereço
+  // Acabou de salvar um show: toca o som do status e limpa o aviso do endereço
+  //  confirmado → "conquista" (sobe a cada show confirmado seguido)
+  //  pendente   → duas notas "no ar", sem resolver (pede a confirmação)
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (url.searchParams.get("salvo") !== "1") return;
-    sucesso();
+    const salvo = url.searchParams.get("salvo");
+    if (!salvo) return;
+    if (salvo === "confirmado") showConfirmado();
+    else if (salvo === "pendente") showPendente();
     url.searchParams.delete("salvo");
     window.history.replaceState(null, "", url.pathname + url.search);
   }, []);

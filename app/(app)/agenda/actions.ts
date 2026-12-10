@@ -36,10 +36,10 @@ async function usuarioLogado() {
   return { supabase, user };
 }
 
-// `salvo`: avisa a agenda para tocar o som de "show salvo"
-function voltarParaODia(dia: string, salvo = false): never {
+// `salvo`: status do show salvo, para a agenda tocar o som certo
+function voltarParaODia(dia: string, salvo?: string): never {
   revalidatePath("/", "layout"); // limpa o cache das telas (agenda, busca, perfil)
-  redirect(`/agenda?mes=${dia.slice(0, 7)}&dia=${dia}${salvo ? "&salvo=1" : ""}`);
+  redirect(`/agenda?mes=${dia.slice(0, 7)}&dia=${dia}${salvo ? `&salvo=${salvo}` : ""}`);
 }
 
 // ---------------------------------------------------------------------
@@ -104,7 +104,7 @@ export async function salvarEvento(_anterior: EstadoAcao, formData: FormData): P
     if (error) return { erro: "Não foi possível salvar. Tente de novo." };
   }
 
-  voltarParaODia(registro.data, true);
+  voltarParaODia(registro.data, registro.status);
 }
 
 export async function excluirEvento(formData: FormData) {
