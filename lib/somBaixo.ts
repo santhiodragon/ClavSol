@@ -5,7 +5,7 @@
 // tocar na tela. Então o som toca sozinho só onde o navegador deixa; onde não
 // deixa, ele toca no primeiro toque na tela durante a abertura.
 
-const NOTA_HZ = 55; // Lá grave (corda Lá do baixo)
+const NOTA_HZ = 65.41; // Dó grave (C2: 3ª casa da corda Lá do baixo), afinação A=440
 const DURACAO = 2.6; // segundos
 const VOLUME = 0.55;
 
@@ -17,7 +17,7 @@ function gerarCorda(taxa: number): Float32Array<ArrayBuffer> {
   const posicaoDedo = 0.22; // onde o dedo puxa a corda (muda o timbre)
   for (let h = 1; h <= 12; h++) {
     const amp = Math.abs(Math.sin(Math.PI * h * posicaoDedo)) / Math.pow(h, 1.1);
-    const freq = NOTA_HZ * h * (1 + 0.0004 * h * h); // corda real é levemente "desafinada" nos agudos
+    const freq = NOTA_HZ * h * (1 + 0.00004 * h * h); // desvio mínimo, só para soar como corda real
     const queda = 1.9 / (1 + 0.55 * (h - 1)); // segundos até cair bastante
     const w = (2 * Math.PI * freq) / taxa;
     for (let i = 0; i < n; i++) {
