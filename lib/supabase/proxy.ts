@@ -5,7 +5,8 @@ import { createServerClient } from "@supabase/ssr";
 import { supabaseConfig } from "@/lib/env";
 
 // Páginas que qualquer pessoa pode abrir sem estar logada
-const ROTAS_PUBLICAS = ["/entrar", "/auth", "/privacidade"];
+// "/m": link da agenda compartilhada (abre sem login)
+const ROTAS_PUBLICAS = ["/entrar", "/auth", "/privacidade", "/m"];
 
 function ehPublica(caminho: string) {
   return ROTAS_PUBLICAS.some((rota) => caminho === rota || caminho.startsWith(`${rota}/`));

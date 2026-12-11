@@ -4,12 +4,13 @@ import { BotaoVoltar } from "@/components/BotaoVoltar";
 import { IconeInstagram } from "@/components/IconeInstagram";
 import { ListaVideos } from "@/components/ListaVideos";
 import { SeloMusico } from "@/components/SeloMusico";
-import { disponibilidadeDias, obterMeuPerfil, obterPerfilPublico, registrarMetricaDepois } from "@/lib/dados";
-import { dataCurta, descreverAtualizacao, diaEMes, ehDataValida, hojeSP, somarDias } from "@/lib/datas";
+import { AgendaPublica } from "@/components/AgendaPublica";
+import { montarDias } from "@/lib/agendaPublica";
+import { agendaDoMusico, obterMeuPerfil, obterPerfilPublico, registrarMetricaDepois } from "@/lib/dados";
+import { descreverAtualizacao, ehDataValida, ehMesValido, hojeSP, primeiroDia, somarMeses, ultimoDia } from "@/lib/datas";
 import { IconeWhatsApp } from "../../buscar/CartaoMusico";
 
-const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
-const DIAS_MOSTRADOS = 28;
+const MESES_A_FRENTE = 5; // dá para ver a agenda até 5 meses para a frente
 
 // PERFIL DE OUTRO MÚSICO — /musico/<id>?data=...&instrumento=...&cidade=...
 export default async function PerfilMusico({ params, searchParams }: PageProps<"/musico/[id]">) {
@@ -19,19 +20,24 @@ export default async function PerfilMusico({ params, searchParams }: PageProps<"
     typeof filtros[chave] === "string" ? (filtros[chave] as string).slice(0, 60) : "";
 
   const hoje = hojeSP();
-  const fim = somarDias(hoje, DIAS_MOSTRADOS - 1);
-  // Tudo ao mesmo tempo (uma ida ao banco em vez de duas seguidas)
-  const [musico, eu, situacao] = await Promise.all([
+  const dataBuscada = ehDataValida(texto("data")) ? texto("data") : null;
+  // Mês mostrado: o pedido (?mes=), senão o da data buscada, senão o atual
+  const mesMinimo = hoje.slice(0, 7);
+  const mesMaximo = somarMeses(mesMinimo, MESES_A_FRENTE);
+  const pedido = ehMesValido(texto("mes")) ? texto("mes") : (dataBuscada?.slice(0, 7) ?? mesMinimo);
+  const mes = pedido < mesMinimo ? mesMinimo : pedido > mesMaximo ? mesMaximo : pedido;
+
+  // Tudo ao mesmo tempo (uma ida ao banco em vez de várias seguidas)
+  const [musico, eu, linhas] = await Promise.all([
     obterPerfilPublico(id),
     obterMeuPerfil(),
-    disponibilidadeDias(id, hoje, fim),
+    agendaDoMusico(id, primeiroDia(mes), ultimoDia(mes)),
   ]);
   if (!musico) notFound();
   const ehVoce = musico.id === eu.id;
 
   if (!ehVoce) await registrarMetricaDepois("ver_perfil", { perfil: id });
 
-  const dataBuscada = ehDataValida(texto("data")) ? texto("data") : null;
   const atualizacao = descreverAtualizacao(musico.agenda_atualizada_em);
 
   // Leva os filtros da busca para a mensagem do WhatsApp
@@ -39,11 +45,17 @@ export default async function PerfilMusico({ params, searchParams }: PageProps<"
   for (const chave of ["data", "inicio", "fim", "instrumento", "cidade"])
     if (texto(chave)) contexto.set(chave, texto(chave));
   const sufixo = contexto.size ? `?${contexto}` : "";
+  // Para "Chamar para este dia": mesmos filtros, mas a data é a do dia tocado
+  const semData = new URLSearchParams(contexto);
+  semData.delete("data");
+  const contextoDia = semData.size ? `${semData}&` : "";
 
-  // Grade: começa no domingo desta semana e vai até cobrir 28 dias
-  const inicioGrade = somarDias(hoje, -new Date(`${hoje}T12:00:00Z`).getUTCDay());
-  const casas: string[] = [];
-  for (let d = inicioGrade; d <= fim || casas.length % 7 !== 0; d = somarDias(d, 1)) casas.push(d);
+  // Links das setas do mês (mantém os filtros da busca)
+  const hrefMes = (m: string) => {
+    const q = new URLSearchParams(contexto);
+    q.set("mes", m);
+    return `/musico/${id}?${q}`;
+  };
 
   return (
     <>
@@ -93,68 +105,20 @@ export default async function PerfilMusico({ params, searchParams }: PageProps<"
         </a>
       )}
 
-      {/* Disponibilidade dos próximos 28 dias: só livre/ocupado */}
-      <section className="mt-6 rounded-2xl border border-borda bg-cartao p-4">
-        <h2 className="font-semibold">Próximas 4 semanas</h2>
-        <p className="mt-1 flex items-center gap-2 text-xs text-suave">
-          <span
-            aria-hidden="true"
-            className={`h-2 w-2 rounded-full ${atualizacao.recente ? "bg-livre" : "bg-borda"}`}
-          />
-          {atualizacao.texto}
-        </p>
-
-        <div className="mt-3 grid grid-cols-7 gap-1 text-center" role="list">
-          {SEMANA.map((letra, i) => (
-            <span key={i} aria-hidden="true" className="pb-1 text-xs text-suave">
-              {letra}
-            </span>
-          ))}
-          {casas.map((dia) => {
-            const fora = dia < hoje || dia > fim;
-            const estado = situacao.get(dia); // "ocupado" | "parcial" | undefined (livre)
-            const buscado = dia === dataBuscada;
-            const descricao =
-              estado === "ocupado" ? "ocupado" : estado === "parcial" ? "livre em parte do dia" : "livre";
-            return (
-              <span
-                key={dia}
-                role="listitem"
-                aria-label={fora ? undefined : `${diaEMes(dia)}: ${descricao}`}
-                className={`flex aspect-square items-center justify-center rounded-lg text-sm ${
-                  fora
-                    ? "opacity-25"
-                    : estado === "ocupado"
-                      ? "bg-borda text-suave line-through"
-                      : estado === "parcial"
-                        ? "border border-dashed border-destaque/70 text-destaque"
-                        : "border border-livre/50 text-livre"
-                } ${buscado ? "ring-2 ring-destaque ring-offset-2 ring-offset-cartao" : ""}`}
-              >
-                {Number(dia.slice(8))}
-              </span>
-            );
-          })}
-        </div>
-
-        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-suave" aria-label="Legenda">
-          <li className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded border border-livre/50" aria-hidden="true" /> Livre
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded border border-dashed border-destaque/70" aria-hidden="true" /> Parte
-            do dia
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded bg-borda" aria-hidden="true" /> Ocupado
-          </li>
-          {dataBuscada && (
-            <li className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded ring-2 ring-destaque" aria-hidden="true" /> {dataCurta(dataBuscada)}
-            </li>
-          )}
-        </ul>
-      </section>
+      {/* Agenda: mês com dias clicáveis (só horários; sem nome, local ou cachê) */}
+      <div className="mt-6">
+        <AgendaPublica
+          key={mes}
+          mes={mes}
+          hoje={hoje}
+          dias={montarDias(linhas)}
+          hrefAnterior={mes > mesMinimo ? hrefMes(somarMeses(mes, -1)) : null}
+          hrefProximo={mes < mesMaximo ? hrefMes(somarMeses(mes, 1)) : null}
+          diaInicial={dataBuscada}
+          atualizacao={atualizacao}
+          contato={ehVoce ? null : { modelo: `/chamar/${musico.id}?${contextoDia}data={dia}`, rotulo: "Chamar para este dia" }}
+        />
+      </div>
 
       {ehVoce ? (
         <p className="mt-6 rounded-2xl border border-dashed border-borda p-4 text-center text-sm text-suave">

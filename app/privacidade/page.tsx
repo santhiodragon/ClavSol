@@ -42,12 +42,12 @@ export default function Privacidade() {
           <li>
             <strong>Outros músicos logados</strong> veem: nome, foto, cidade, instrumentos, WhatsApp, Instagram, tempo de experiência e vídeos
             (se você informar), quantos trabalhos você fechou pelo app e
-            se cada dia está livre, ocupado em parte ou ocupado. Ao buscar por horário, eles podem ver se
-            você está livre naquele horário.
+            se cada dia está livre, ocupado em parte ou ocupado, com os horários ocupados (sem dizer o
+            quê). Ao buscar por horário, eles podem ver se você está livre naquele horário.
           </li>
           <li>
             <strong>Ninguém além de você</strong> vê os detalhes dos seus eventos (nome, local,
-            horário, cachê, observações), o motivo dos seus bloqueios nem suas preferências (como o
+            cachê, observações), o motivo dos seus bloqueios nem suas preferências (como o
             instrumento do som de show confirmado).
           </li>
           <li>
@@ -55,7 +55,17 @@ export default function Privacidade() {
             data, você recebe um aviso com o primeiro nome da pessoa, o instrumento, a data e a cidade.
             Quem chamou não fica sabendo quem recebeu.
           </li>
-          <li>Visitantes sem login não veem nenhum dado.</li>
+          <li>
+            <strong>Agenda:</strong> outros músicos veem, dia a dia, só os horários em que você está ocupado
+            e os dias bloqueados — nunca o nome do show, o local, o motivo do bloqueio ou o cachê.
+          </li>
+          <li>
+            <strong>Link da sua agenda:</strong> se você compartilhar o link, quem receber vê (sem precisar
+            entrar no app) seu nome, foto, instrumentos, cidade, vídeos, Instagram e os horários ocupados, e
+            pode te chamar no WhatsApp por um botão. Só quem tem o link consegue abrir; ele não aparece no
+            Google.
+          </li>
+          <li>Visitantes sem login não veem nenhum dado, a não ser pelo link que você mesmo compartilhar.</li>
           <li>Não vendemos nem compartilhamos seus dados com anunciantes.</li>
         </ul>
       </Secao>

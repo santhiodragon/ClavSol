@@ -1,5 +1,6 @@
 import {
   contatosPendentes,
+  meuLinkAgenda,
   listarBloqueios,
   listarCidades,
   listarEventos,
@@ -31,7 +32,8 @@ export default async function Agenda({ searchParams }: PageProps<"/agenda">) {
   const inicio = primeiroDia(mes);
   const fim = ultimoDia(mes);
 
-  const [perfil, eventosDoMes, bloqueiosDoMes, proximos, cidades, somInstrumento, resumo, pendentes] = await Promise.all([
+  const [perfil, eventosDoMes, bloqueiosDoMes, proximos, cidades, somInstrumento, resumo, pendentes, codigoAgenda] =
+    await Promise.all([
     obterMeuPerfil(),
     listarEventos(inicio, fim),
     listarBloqueios(inicio, fim),
@@ -40,6 +42,7 @@ export default async function Agenda({ searchParams }: PageProps<"/agenda">) {
     obterSomInstrumento(),
     resumoFinanceiro(mes, hoje),
     contatosPendentes(),
+    meuLinkAgenda(),
   ]);
 
   return (
@@ -58,6 +61,7 @@ export default async function Agenda({ searchParams }: PageProps<"/agenda">) {
       nomesCidades={Object.fromEntries(cidades.map((c) => [c.id, c.nome]))}
       resumo={resumo}
       deuCertoPendentes={pendentes.length}
+      codigoAgenda={codigoAgenda}
     />
   );
 }

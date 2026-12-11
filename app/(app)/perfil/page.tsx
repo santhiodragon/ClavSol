@@ -5,7 +5,8 @@ import { AtivarAvisos } from "@/components/AtivarAvisos";
 import { InstalarApp } from "@/components/InstalarApp";
 import { ListaVideos } from "@/components/ListaVideos";
 import { SeloMusico } from "@/components/SeloMusico";
-import { listarInstrumentos, meusConvidados, obterMeuPerfil, obterSomInstrumento, souAdmin } from "@/lib/dados";
+import { listarInstrumentos, meuLinkAgenda, meusConvidados, obterMeuPerfil, obterSomInstrumento, souAdmin } from "@/lib/dados";
+import { CompartilharAgenda } from "@/components/CompartilharAgenda";
 import { linkInstagram } from "@/lib/instagram";
 import { formatarWhatsApp } from "@/lib/whatsapp";
 import { sair } from "./actions";
@@ -15,12 +16,13 @@ import { ExcluirConta } from "./ExcluirConta";
 
 // MEU PERFIL — dados, convite, sair e excluir conta
 export default async function MeuPerfilPagina() {
-  const [perfil, instrumentos, somInstrumento, convidados, admin] = await Promise.all([
+  const [perfil, instrumentos, somInstrumento, convidados, admin, codigoAgenda] = await Promise.all([
     obterMeuPerfil(),
     listarInstrumentos(),
     obterSomInstrumento(),
     meusConvidados(),
     souAdmin(),
+    meuLinkAgenda(),
   ]);
 
   return (
@@ -105,6 +107,26 @@ export default async function MeuPerfilPagina() {
         <ChaveSons />
         <EscolhaSom instrumentos={instrumentos.map((i) => ({ id: i.id, nome: i.nome }))} atual={somInstrumento} />
       </div>
+
+      {/* Link "Tá livre?": a agenda que o músico manda para quem pergunta */}
+      {codigoAgenda && (
+        <section className="mt-10">
+          <h2 className="text-lg font-semibold">Sua agenda pra mandar</h2>
+          <p className="mt-1 text-sm leading-relaxed text-suave">
+            Perguntaram se você tá livre? Mande o link: a pessoa vê seus dias livres e pede a data no WhatsApp. Ela
+            vê só os horários ocupados — nunca o nome do show, o local ou o cachê.
+          </p>
+          <div className="mt-4 space-y-2">
+            <CompartilharAgenda codigo={codigoAgenda} destaque />
+            <Link
+              href={`/musico/${perfil.id}`}
+              className="block py-2 text-center text-sm font-medium text-destaque underline-offset-4 hover:underline"
+            >
+              Ver como os outros veem
+            </Link>
+          </div>
+        </section>
+      )}
 
       <section className="mt-10">
         <h2 className="text-lg font-semibold">Traga sua galera</h2>

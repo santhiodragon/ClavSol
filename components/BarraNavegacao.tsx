@@ -22,7 +22,9 @@ export function BarraNavegacao() {
     setCaminhoVisto(caminho);
     setTocada(null);
   }
-  const atual = tocada && tocada.de === caminho ? tocada.para : caminho;
+  // Perfil de outro músico fica "dentro" da aba Buscar
+  const naAba = caminho.startsWith("/musico/") ? "/buscar" : caminho;
+  const atual = tocada && tocada.de === caminho ? tocada.para : naAba;
 
   // Arrastar para o lado também avisa qual aba vai abrir
   useEffect(() => {

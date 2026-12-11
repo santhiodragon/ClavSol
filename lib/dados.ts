@@ -4,6 +4,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import type { LinhaAgenda } from "@/lib/agendaPublica";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type {
   Bloqueio,
@@ -382,6 +383,22 @@ export async function disponibilidadeDias(
   return new Map(
     (data as { dia: string; situacao: "ocupado" | "parcial" }[]).map((d) => [d.dia, d.situacao]),
   );
+}
+
+// Agenda de um músico num período, só com o que pode ser mostrado
+// (horários ocupados e dias bloqueados; sem título, local ou cachê)
+export async function agendaDoMusico(id: string, inicio: string, fim: string): Promise<LinhaAgenda[]> {
+  await obterUsuario();
+  const supabase = await criarClienteServidor();
+  const { data } = await supabase.rpc("agenda_do_musico", { p_perfil: id, p_inicio: inicio, p_fim: fim });
+  return (data ?? []) as LinhaAgenda[];
+}
+
+// Código do MEU link de agenda (/m/<código>); cria na 1ª vez
+export async function meuLinkAgenda(): Promise<string | null> {
+  const supabase = await criarClienteServidor();
+  const { data } = await supabase.rpc("meu_link_agenda");
+  return typeof data === "string" ? data : null;
 }
 
 // Registra uma métrica de uso. Nunca derruba a página se falhar.

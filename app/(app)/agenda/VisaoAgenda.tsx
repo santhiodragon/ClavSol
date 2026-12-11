@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AtivarAvisos } from "@/components/AtivarAvisos";
+import { CompartilharAgenda } from "@/components/CompartilharAgenda";
 import { InstalarApp } from "@/components/InstalarApp";
 import { preCarregarAmostras } from "@/lib/amostras";
 import { lembrarInstrumento, showConfirmado, showPendente } from "@/lib/sons";
@@ -13,6 +14,7 @@ import { excluirBloqueio } from "./actions";
 import { CacheDoMes } from "./CacheDoMes";
 import { Calendario } from "./Calendario";
 import { CartaoEvento } from "./CartaoEvento";
+import { ResponderDia } from "./ResponderDia";
 import { SeloAgenda } from "./SeloAgenda";
 
 export type DadosAgenda = {
@@ -28,6 +30,7 @@ export type DadosAgenda = {
   nomesCidades: Record<number, string>;
   resumo: ResumoFinanceiro; // contador do cachê
   deuCertoPendentes: number; // trabalhos esperando o "Deu certo?"
+  codigoAgenda: string | null; // link "Tá livre?" para compartilhar (/m/<código>)
 };
 
 // Tela da agenda (só exibe; quem busca os dados é a page.tsx).
@@ -116,7 +119,14 @@ export function VisaoAgenda(props: DadosAgenda) {
         </Link>
       </div>
 
-      <div className="mt-6">
+      {/* Link "Tá livre?": quem recebe vê os dias livres e pede a data */}
+      {d.codigoAgenda && (
+        <div className="mt-5">
+          <CompartilharAgenda codigo={d.codigoAgenda} />
+        </div>
+      )}
+
+      <div className="mt-4">
         <SeloAgenda atualizadaEm={d.atualizadaEm} />
       </div>
 
@@ -197,6 +207,16 @@ export function VisaoAgenda(props: DadosAgenda) {
               </Link>
             )}
           </div>
+
+          {/* Alguém perguntou "tá livre dia X?": resposta pronta + link */}
+          {d.codigoAgenda && d.diaSelecionado! >= d.hoje && (
+            <ResponderDia
+              dia={d.diaSelecionado!}
+              eventos={eventosDoDia}
+              bloqueios={bloqueiosDoDia}
+              codigo={d.codigoAgenda}
+            />
+          )}
         </section>
       ) : (
         <p className="mt-6 text-sm text-suave">Toque num dia para ver os detalhes.</p>
