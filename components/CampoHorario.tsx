@@ -74,6 +74,7 @@ export function CampoHorario({
       <div
         role="group"
         aria-label={rotulo}
+        data-sem-arrasto // a roda não troca de aba ao ser arrastada
         className="relative flex items-stretch justify-center gap-1 rounded-xl border border-borda bg-cartao px-1"
       >
         {/* Faixa que marca a linha escolhida */}
