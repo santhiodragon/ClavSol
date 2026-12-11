@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
+import { ComoInstalarIphone } from "@/components/ComoInstalarIphone";
 import { assinarInstalar, instalarAgora, situacaoInstalar } from "@/lib/instalacao";
 
 // Convite para instalar o Tá Livre? na tela inicial do celular.
 //  - "destaque": cartão no topo da agenda (dá para dispensar por 14 dias)
 //  - "perfil": sempre no Perfil (enquanto não estiver instalado)
-// No Android abre a janela de instalação do próprio Chrome; no iPhone
-// mostra o passo a passo do Safari.
+// No Android abre a janela de instalação do próprio Chrome. No iPhone a
+// Apple não deixa instalar por botão: abre o passo a passo certo para o
+// navegador da pessoa (ComoInstalarIphone).
 
 const CHAVE_DISPENSA = "instalar-dispensado-em";
 const DIAS_DISPENSA = 14;
@@ -24,6 +26,8 @@ function dispensadoRecentemente() {
 export function InstalarApp({ variante }: { variante: "destaque" | "perfil" }) {
   const situacao = useSyncExternalStore(assinarInstalar, situacaoInstalar, () => "carregando" as const);
   const [passoAPasso, setPassoAPasso] = useState(false);
+  const [guiaIphone, setGuiaIphone] = useState(false);
+  const fecharGuia = useCallback(() => setGuiaIphone(false), []);
   const [dispensado, setDispensado] = useState(() =>
     typeof window === "undefined" ? false : variante === "destaque" && dispensadoRecentemente(),
   );
@@ -35,6 +39,7 @@ export function InstalarApp({ variante }: { variante: "destaque" | "perfil" }) {
 
   async function instalar() {
     if (situacao === "pode") await instalarAgora();
+    else if (situacao === "iphone") setGuiaIphone(true);
     else setPassoAPasso((v) => !v);
   }
 
@@ -78,42 +83,28 @@ export function InstalarApp({ variante }: { variante: "destaque" | "perfil" }) {
       <button
         type="button"
         onClick={instalar}
-        aria-expanded={situacao === "pode" ? undefined : passoAPasso}
+        aria-expanded={situacao === "indisponivel" ? passoAPasso : undefined}
         className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-destaque px-4 py-3 font-semibold text-sobre-destaque hover:bg-destaque-forte"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
         </svg>
-        Instalar o app
+        {situacao === "iphone" ? "Ver como instalar no iPhone" : "Instalar o app"}
       </button>
+
+      <ComoInstalarIphone aberto={guiaIphone} aoFechar={fecharGuia} />
 
       {passoAPasso && (
         <ol className="mt-4 space-y-2 rounded-xl bg-fundo/50 p-4 text-sm leading-relaxed">
-          {situacao === "iphone" ? (
-            <>
-              <li>
-                1. No Safari, toque em <strong>Compartilhar</strong> (o quadrado com a seta ↑).
-              </li>
-              <li>
-                2. Role e toque em <strong>Adicionar à Tela de Início</strong>.
-              </li>
-              <li>
-                3. Toque em <strong>Adicionar</strong>. Pronto!
-              </li>
-            </>
-          ) : (
-            <>
-              <li>
-                1. Abra o site no <strong>Chrome</strong> (é onde funciona melhor).
-              </li>
-              <li>
-                2. Toque no menu <strong>⋮</strong> no canto de cima.
-              </li>
-              <li>
-                3. Toque em <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.
-              </li>
-            </>
-          )}
+          <li>
+            1. Abra o site no <strong>Chrome</strong> (é onde funciona melhor).
+          </li>
+          <li>
+            2. Toque no menu <strong>⋮</strong> no canto de cima.
+          </li>
+          <li>
+            3. Toque em <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.
+          </li>
         </ol>
       )}
 
