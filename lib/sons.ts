@@ -1,4 +1,5 @@
-// Efeitos sonoros do app, todos sintetizados na hora (nenhum arquivo de áudio).
+// Efeitos sonoros do app. Quase todos sintetizados na hora; cavaquinho,
+// violão e viola caipira usam gravações de verdade (ver amostras.ts).
 //
 // - tique():   "roleta" ao rolar a roda de horário (um tique por número)
 // - toque():   toque suave em botões, links e no calendário
@@ -16,6 +17,7 @@
 // - iPhone com a chave do silencioso ligada não toca (regra do iOS).
 // - A pessoa pode desligar tudo no Perfil (guardado neste aparelho).
 
+import { carregarKit, somAmostra, temAmostras } from "@/lib/amostras";
 import { envelope, estalo } from "@/lib/somBase";
 import { type CategoriaAviso, somAvisoAberto, somAvisoChegou } from "@/lib/sonsAviso";
 import { somConquista, somPendente } from "@/lib/sonsInstrumentos";
@@ -123,21 +125,45 @@ function proximoDegrau() {
   }
 }
 
+// Instrumento gravado (cavaco, violão, viola): espera os arquivos até 0,7 s.
+// Se ainda não chegaram (internet lenta, 1ª vez), toca o sintetizado e os
+// arquivos ficam prontos para a próxima. Nunca tocam os dois juntos.
+function tocarInstrumento(instrumento: string, degrau: number, pendente: boolean) {
+  const c = contexto();
+  if (!c) return;
+  const sintetizado = () =>
+    pendente
+      ? somPendente(c, c.destination, c.currentTime + 0.02, instrumento)
+      : somConquista(c, c.destination, c.currentTime + 0.02, instrumento, degrau);
+  if (!temAmostras(instrumento)) return sintetizado();
+
+  let decidido = false;
+  const reserva = window.setTimeout(() => {
+    decidido = true;
+    sintetizado();
+  }, 700);
+  void carregarKit(c, instrumento).then((buffers) => {
+    if (decidido) return;
+    decidido = true;
+    window.clearTimeout(reserva);
+    if (buffers) somAmostra(c, c.destination, c.currentTime + 0.02, instrumento, buffers, degrau, pendente);
+    else sintetizado();
+  });
+}
+
 // `instrumento`: o escolhido no Perfil (nome igual ao da lista de instrumentos)
 export function showConfirmado(instrumento: string) {
-  const c = contexto();
-  if (c) somConquista(c, c.destination, c.currentTime + 0.02, instrumento, proximoDegrau());
+  if (!contexto()) return;
+  tocarInstrumento(instrumento, proximoDegrau(), false);
 }
 
 export function showPendente(instrumento: string) {
-  const c = contexto();
-  if (c) somPendente(c, c.destination, c.currentTime + 0.02, instrumento);
+  tocarInstrumento(instrumento, 0, true);
 }
 
 // Prévia no Perfil, ao escolher o instrumento (não mexe na sequência)
 export function previaInstrumento(instrumento: string) {
-  const c = contexto();
-  if (c) somConquista(c, c.destination, c.currentTime + 0.02, instrumento, 0);
+  tocarInstrumento(instrumento, 0, false);
 }
 
 // ---------- avisos no celular ----------

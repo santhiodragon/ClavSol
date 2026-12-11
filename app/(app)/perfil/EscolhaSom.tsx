@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { preCarregarAmostras } from "@/lib/amostras";
 import { IconeInstrumento } from "@/components/IconeInstrumento";
 import { previaInstrumento } from "@/lib/sons";
 import { salvarSomInstrumento } from "./actions";
@@ -18,6 +19,9 @@ export function EscolhaSom({ instrumentos, atual }: Props) {
   const [escolhido, setEscolhido] = useState(atual.nome);
   const [salvo, setSalvo] = useState(false);
   const [salvando, iniciar] = useTransition();
+
+  // Sons gravados (cavaco, violão, viola): deixa o atual já baixado
+  useEffect(() => preCarregarAmostras(atual.nome), [atual.nome]);
 
   function escolher(i: { id: number; nome: string }) {
     previaInstrumento(i.nome);
