@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { AtivarAvisos } from "@/components/AtivarAvisos";
 import { InstalarApp } from "@/components/InstalarApp";
 import { preCarregarAmostras } from "@/lib/amostras";
-import { showConfirmado, showPendente } from "@/lib/sons";
+import { lembrarInstrumento, showConfirmado, showPendente } from "@/lib/sons";
 import { BotaoConfirmar } from "@/components/BotaoConfirmar";
 import { dataCurta, dataPorExtenso, nomeDoMes } from "@/lib/datas";
 import type { Bloqueio, Evento, ResumoFinanceiro } from "@/lib/tipos";
@@ -38,7 +38,11 @@ export function VisaoAgenda(props: DadosAgenda) {
   const d = { ...props, diaSelecionado };
 
   // Já deixa baixados os sons gravados do instrumento (cavaco, violão, viola)
-  useEffect(() => preCarregarAmostras(props.instrumentoSom), [props.instrumentoSom]);
+  // e lembra o instrumento neste aparelho (os avisos no celular usam ele)
+  useEffect(() => {
+    preCarregarAmostras(props.instrumentoSom);
+    lembrarInstrumento(props.instrumentoSom);
+  }, [props.instrumentoSom]);
 
   // Acabou de salvar um show: toca o som do status e limpa o aviso do endereço
   //  confirmado → "conquista" (sobe a cada show confirmado seguido)

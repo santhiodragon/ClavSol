@@ -8,7 +8,10 @@
 //              acorde maior que resolve na oitava. Sequência:
 //              cada show confirmado seguido sobe um degrau (Dó, Ré, Mi, Fá, Sol)
 //              e, a partir do 3º, ganha uma nota a mais: dá vontade de "subir".
-// - avisoChegou() / avisoAberto(): sons dos avisos no celular (ver sonsAviso.ts)
+// - avisoChegou() / avisoAberto(): sons dos avisos no celular, tocados pelo
+//              instrumento escolhido no Perfil. Chegou = duas notas "no ar"
+//              (tensão: dá vontade de abrir); abriu = o acorde resolve
+//              (recompensa). Sem instrumento conhecido: o sino (sonsAviso.ts)
 // - showPendente(): só duas notas (Dó→Sol) no mesmo instrumento, sem resolver. Fica "no ar" de
 //              propósito: o som completo só vem quando o show é confirmado.
 //
@@ -128,7 +131,7 @@ function proximoDegrau() {
 // Instrumento gravado (cavaco, violão, viola): espera os arquivos até 0,7 s.
 // Se ainda não chegaram (internet lenta, 1ª vez), toca o sintetizado e os
 // arquivos ficam prontos para a próxima. Nunca tocam os dois juntos.
-function tocarInstrumento(instrumento: string, degrau: number, pendente: boolean) {
+function tocarInstrumento(instrumento: string, degrau: number, pendente: boolean, espera = 700) {
   const c = contexto();
   if (!c) return;
   const sintetizado = () =>
@@ -141,7 +144,7 @@ function tocarInstrumento(instrumento: string, degrau: number, pendente: boolean
   const reserva = window.setTimeout(() => {
     decidido = true;
     sintetizado();
-  }, 700);
+  }, espera);
   void carregarKit(c, instrumento).then((buffers) => {
     if (decidido) return;
     decidido = true;
@@ -182,14 +185,43 @@ async function contextoEsperando(): Promise<AudioContext | null> {
   return ctx.state === "running" ? ctx : null;
 }
 
-// Aviso chegou com o app aberto
+// Instrumento do som (escolhido no Perfil), lembrado neste aparelho para os
+// avisos: o app pode abrir direto num aviso, antes de carregar a agenda.
+const CHAVE_INSTRUMENTO = "som-instrumento";
+export function lembrarInstrumento(nome: string) {
+  try {
+    localStorage.setItem(CHAVE_INSTRUMENTO, nome);
+  } catch {
+    // sem localStorage: os avisos usam o sino
+  }
+}
+function instrumentoLembrado(): string | null {
+  try {
+    return localStorage.getItem(CHAVE_INSTRUMENTO);
+  } catch {
+    return null;
+  }
+}
+
+// Aviso chegou com o app aberto: duas notas "no ar" no seu instrumento
+// (urgente: chama duas vezes)
 export async function avisoChegou(categoria: CategoriaAviso) {
   const c = await contextoEsperando();
-  if (c) somAvisoChegou(c, c.destination, c.currentTime + 0.02, categoria);
+  if (!c) return;
+  const instrumento = instrumentoLembrado();
+  if (!instrumento) return somAvisoChegou(c, c.destination, c.currentTime + 0.02, categoria);
+  tocarInstrumento(instrumento, 0, true, 900);
+  if (categoria === "urgente") window.setTimeout(() => tocarInstrumento(instrumento, 0, true, 900), 520);
 }
 
 // A pessoa tocou no aviso e o app abriu: recompensa
 export async function avisoAberto(categoria: CategoriaAviso) {
   const c = await contextoEsperando();
+  const instrumento = instrumentoLembrado();
+  // No instrumento: o acorde resolve (chamada/urgente = versão "festa")
+  if (c && instrumento) {
+    const forte = categoria === "chamada" || categoria === "urgente";
+    return tocarInstrumento(instrumento, forte ? 2 : 0, false, 1500);
+  }
   if (c) somAvisoAberto(c, c.destination, c.currentTime + 0.05, categoria);
 }

@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { preCarregarAmostras } from "@/lib/amostras";
 import { IconeInstrumento } from "@/components/IconeInstrumento";
-import { previaInstrumento } from "@/lib/sons";
+import { lembrarInstrumento, previaInstrumento } from "@/lib/sons";
 import { salvarSomInstrumento } from "./actions";
 
 type Props = {
@@ -21,10 +21,14 @@ export function EscolhaSom({ instrumentos, atual }: Props) {
   const [salvando, iniciar] = useTransition();
 
   // Sons gravados (cavaco, violão, viola): deixa o atual já baixado
-  useEffect(() => preCarregarAmostras(atual.nome), [atual.nome]);
+  useEffect(() => {
+    preCarregarAmostras(atual.nome);
+    lembrarInstrumento(atual.nome);
+  }, [atual.nome]);
 
   function escolher(i: { id: number; nome: string }) {
     previaInstrumento(i.nome);
+    lembrarInstrumento(i.nome);
     setEscolhido(i.nome);
     setSalvo(false);
     iniciar(async () => {
