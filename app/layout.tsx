@@ -49,11 +49,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* A abertura toca toda vez que o site é aberto. Só pula na volta do
             login com o Google (o BotaoGoogle deixa essa marca antes de sair),
-            para não aparecer duas vezes seguidas. */}
+            para não aparecer duas vezes seguidas, e quando a pessoa chega
+            tocando num aviso do celular (vai direto ao ponto). */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(sessionStorage.getItem('pular-abertura')){sessionStorage.removeItem('pular-abertura');document.documentElement.classList.add('sem-abertura')}}catch(e){}",
+              "try{if(sessionStorage.getItem('pular-abertura')||/[?&]aviso=/.test(location.search)){sessionStorage.removeItem('pular-abertura');document.documentElement.classList.add('sem-abertura')}}catch(e){}",
           }}
         />
         {/* App instalável: guarda o aviso de instalação do navegador (ele chega

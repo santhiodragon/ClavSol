@@ -7,6 +7,7 @@
 //              acorde maior que resolve na oitava. Sequência:
 //              cada show confirmado seguido sobe um degrau (Dó, Ré, Mi, Fá, Sol)
 //              e, a partir do 3º, ganha uma nota a mais: dá vontade de "subir".
+// - avisoChegou() / avisoAberto(): sons dos avisos no celular (ver sonsAviso.ts)
 // - showPendente(): só duas notas (Dó→Sol) no mesmo instrumento, sem resolver. Fica "no ar" de
 //              propósito: o som completo só vem quando o show é confirmado.
 //
@@ -16,6 +17,7 @@
 // - A pessoa pode desligar tudo no Perfil (guardado neste aparelho).
 
 import { envelope, estalo } from "@/lib/somBase";
+import { type CategoriaAviso, somAvisoAberto, somAvisoChegou } from "@/lib/sonsAviso";
 import { somConquista, somPendente } from "@/lib/sonsInstrumentos";
 
 const CHAVE = "sons"; // localStorage: "desligado" = sem sons
@@ -136,4 +138,32 @@ export function showPendente(instrumento: string) {
 export function previaInstrumento(instrumento: string) {
   const c = contexto();
   if (c) somConquista(c, c.destination, c.currentTime + 0.02, instrumento, 0);
+}
+
+// ---------- avisos no celular ----------
+// Espera o áudio ligar (até ~0,4 s). No app instalado no Android o som sai
+// sem precisar tocar na tela; no navegador comum, fica em silêncio.
+async function contextoEsperando(): Promise<AudioContext | null> {
+  if (typeof window === "undefined" || !sonsLigados()) return null;
+  try {
+    ctx ??= new AudioContext();
+  } catch {
+    return null;
+  }
+  if (ctx.state !== "running") {
+    await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
+  }
+  return ctx.state === "running" ? ctx : null;
+}
+
+// Aviso chegou com o app aberto
+export async function avisoChegou(categoria: CategoriaAviso) {
+  const c = await contextoEsperando();
+  if (c) somAvisoChegou(c, c.destination, c.currentTime + 0.02, categoria);
+}
+
+// A pessoa tocou no aviso e o app abriu: recompensa
+export async function avisoAberto(categoria: CategoriaAviso) {
+  const c = await contextoEsperando();
+  if (c) somAvisoAberto(c, c.destination, c.currentTime + 0.05, categoria);
 }

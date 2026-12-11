@@ -2,7 +2,7 @@
 // e receber avisos no celular.
 // Não guarda nenhuma tela com dados (agenda, perfil…): tudo vem sempre da
 // internet. Só se a internet cair, mostra a página "sem conexão".
-const VERSAO = "ta-livre-v2";
+const VERSAO = "ta-livre-v3";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (evento) => {
@@ -27,6 +27,26 @@ self.addEventListener("fetch", (evento) => {
 // ---------------------------------------------------------------------
 // Avisos no celular: chega do servidor e vira notificação
 // ---------------------------------------------------------------------
+// O som da notificação é o do celular (o navegador não deixa trocar).
+// O que é nosso: o RITMO da vibração (Android) e o som que toca dentro do
+// app — quando o aviso chega com o app aberto, e quando a pessoa toca nele.
+
+function categoriaDo(aviso) {
+  if (aviso.urgente) return "urgente";
+  const etiqueta = String(aviso.etiqueta || "");
+  for (const c of ["vespera", "agenda", "chamada", "teste"]) if (etiqueta.startsWith(c)) return c;
+  return "teste";
+}
+
+// Ritmos de vibração (ms: vibra, pausa, vibra...) — cada aviso tem o seu
+const VIBRACOES = {
+  vespera: [90, 70, 90, 70, 260], // tum-ta-tuum
+  agenda: [80, 90, 80],
+  chamada: [110, 60, 110, 60, 110, 140, 320],
+  urgente: [200, 80, 200, 80, 200, 260, 200, 80, 200, 80, 500],
+  teste: [90, 70, 90, 70, 260],
+};
+
 self.addEventListener("push", (evento) => {
   let aviso = {};
   try {
@@ -35,24 +55,38 @@ self.addEventListener("push", (evento) => {
     aviso = { corpo: evento.data ? evento.data.text() : "" };
   }
   const urgente = Boolean(aviso.urgente);
+  const categoria = categoriaDo(aviso);
   evento.waitUntil(
-    self.registration.showNotification(aviso.titulo || "Tá Livre?", {
-      body: aviso.corpo || "",
-      icon: "/icone-192.png",
-      badge: "/icone-aviso.png",
-      tag: aviso.etiqueta || undefined,
-      renotify: Boolean(aviso.etiqueta) && urgente,
-      requireInteraction: urgente, // urgente fica na tela até a pessoa ver
-      vibrate: urgente ? [250, 100, 250, 100, 500] : [150],
-      data: { url: typeof aviso.url === "string" && aviso.url.startsWith("/") ? aviso.url : "/agenda" },
-    }),
+    Promise.all([
+      self.registration.showNotification(aviso.titulo || "Tá Livre?", {
+        body: aviso.corpo || "",
+        icon: "/icone-192.png",
+        badge: "/icone-aviso.png",
+        tag: aviso.etiqueta || undefined,
+        renotify: Boolean(aviso.etiqueta) && urgente,
+        requireInteraction: urgente, // urgente fica na tela até a pessoa ver
+        vibrate: VIBRACOES[categoria],
+        data: {
+          url: typeof aviso.url === "string" && aviso.url.startsWith("/") ? aviso.url : "/agenda",
+          categoria,
+        },
+      }),
+      // App aberto? Ele toca o "plim" do Tá Livre?
+      self.clients
+        .matchAll({ type: "window", includeUncontrolled: true })
+        .then((janelas) => janelas.forEach((j) => j.postMessage({ tipo: "aviso-chegou", categoria }))),
+    ]),
   );
 });
 
-// Tocar no aviso: abre (ou traz para frente) o app na tela certa
+// Tocar no aviso: abre (ou traz para frente) o app na tela certa.
+// O "?aviso=" faz o app pular a abertura e tocar o som de recompensa.
 self.addEventListener("notificationclick", (evento) => {
   evento.notification.close();
-  const destino = new URL(evento.notification.data?.url || "/agenda", self.location.origin).href;
+  const dados = evento.notification.data || {};
+  const url = new URL(dados.url || "/agenda", self.location.origin);
+  url.searchParams.set("aviso", dados.categoria || "teste");
+  const destino = url.href;
   evento.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((janelas) => {
       for (const janela of janelas) {
