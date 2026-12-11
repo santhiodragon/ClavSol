@@ -70,8 +70,7 @@ export default function Privacidade() {
       <Secao titulo="5. Onde ficam os dados">
         Os dados ficam em servidores de nuvem dos nossos fornecedores de infraestrutura (Supabase
         e Vercel; os avisos no celular passam pelo serviço de avisos do seu navegador, como Google
-        ou Apple, sempre criptografados; a capa dos vídeos do YouTube nos perfis é carregada do
-        próprio YouTube), que podem estar fora do Brasil, com proteções de segurança como criptografia em
+        ou Apple, sempre criptografados), que podem estar fora do Brasil, com proteções de segurança como criptografia em
         trânsito e controle de acesso por usuário.
       </Secao>
 
