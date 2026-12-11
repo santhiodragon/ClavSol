@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 // Barra de abas fixa no rodapé: Agenda | Buscar | Perfil
 const ABAS = [
@@ -13,10 +13,26 @@ const ABAS = [
 
 export function BarraNavegacao() {
   const caminho = usePathname();
-  // A aba tocada acende na hora, sem esperar a tela nova chegar.
-  // Guarda de qual tela saiu: quando o endereço muda, volta a valer o endereço.
+  // A aba escolhida (tocando ou arrastando) acende na hora, sem esperar a
+  // tela nova chegar. Assim que o endereço muda, ela é esquecida e volta a
+  // valer o endereço — senão uma escolha antiga "grudava" ao voltar.
   const [tocada, setTocada] = useState<{ de: string; para: string } | null>(null);
+  const [caminhoVisto, setCaminhoVisto] = useState(caminho);
+  if (caminhoVisto !== caminho) {
+    setCaminhoVisto(caminho);
+    setTocada(null);
+  }
   const atual = tocada && tocada.de === caminho ? tocada.para : caminho;
+
+  // Arrastar para o lado também avisa qual aba vai abrir
+  useEffect(() => {
+    function aoEscolher(e: Event) {
+      const para = (e as CustomEvent<string>).detail;
+      if (typeof para === "string") setTocada({ de: window.location.pathname, para });
+    }
+    window.addEventListener("aba-escolhida", aoEscolher);
+    return () => window.removeEventListener("aba-escolhida", aoEscolher);
+  }, []);
 
   return (
     <nav

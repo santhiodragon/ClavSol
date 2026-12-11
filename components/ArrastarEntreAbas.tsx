@@ -115,6 +115,8 @@ export function ArrastarEntreAbas({ children, abas = ABAS }: { children: ReactNo
       }
       toque();
       navigator.vibrate?.(8);
+      // Acende a aba certa na barra de baixo na mesma hora
+      window.dispatchEvent(new CustomEvent("aba-escolhida", { detail: vizinha }));
       chegandoDe.current = direcao === 1 ? 1 : -1;
       if (semAnimacao) {
         mover(0, false);
@@ -143,9 +145,10 @@ export function ArrastarEntreAbas({ children, abas = ABAS }: { children: ReactNo
   }, [indice, router, abas]);
 
   // touch-action: o navegador cuida da rolagem vertical e do zoom; o
-  // movimento para o lado fica com a gente (sem travar a rolagem)
+  // movimento para o lado fica com a gente (sem travar a rolagem).
   return (
-    <div ref={caixa} className={indice === -1 ? undefined : "touch-pan-y touch-pinch-zoom"}>
+    // min-h: o arrasto funciona na tela toda, mesmo onde não tem conteúdo
+    <div ref={caixa} className={indice === -1 ? undefined : "min-h-[calc(100dvh-11rem)] touch-pan-y touch-pinch-zoom"}>
       {children}
     </div>
   );
