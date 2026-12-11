@@ -5,7 +5,7 @@ import { AtivarAvisos } from "@/components/AtivarAvisos";
 import { InstalarApp } from "@/components/InstalarApp";
 import { ListaVideos } from "@/components/ListaVideos";
 import { SeloMusico } from "@/components/SeloMusico";
-import { listarInstrumentos, meusConvidados, obterMeuPerfil, obterSomInstrumento } from "@/lib/dados";
+import { listarInstrumentos, meusConvidados, obterMeuPerfil, obterSomInstrumento, souAdmin } from "@/lib/dados";
 import { linkInstagram } from "@/lib/instagram";
 import { formatarWhatsApp } from "@/lib/whatsapp";
 import { sair } from "./actions";
@@ -15,11 +15,12 @@ import { ExcluirConta } from "./ExcluirConta";
 
 // MEU PERFIL — dados, convite, sair e excluir conta
 export default async function MeuPerfilPagina() {
-  const [perfil, instrumentos, somInstrumento, convidados] = await Promise.all([
+  const [perfil, instrumentos, somInstrumento, convidados, admin] = await Promise.all([
     obterMeuPerfil(),
     listarInstrumentos(),
     obterSomInstrumento(),
     meusConvidados(),
+    souAdmin(),
   ]);
 
   return (
@@ -84,6 +85,19 @@ export default async function MeuPerfilPagina() {
       >
         Editar perfil
       </Link>
+
+      {/* Painel do dono: o link só aparece para a conta de administrador */}
+      {admin && (
+        <Link
+          href="/painel"
+          className="mt-3 flex items-center justify-between rounded-2xl border border-destaque/40 bg-destaque/10 px-4 py-3 font-medium hover:bg-destaque/15"
+        >
+          <span>📊 Painel do app</span>
+          <span aria-hidden="true" className="text-destaque">
+            ›
+          </span>
+        </Link>
+      )}
 
       <div className="mt-4 space-y-3">
         <InstalarApp variante="perfil" />

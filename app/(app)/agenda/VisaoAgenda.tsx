@@ -26,6 +26,7 @@ export type DadosAgenda = {
   proximos: Evento[];
   nomesCidades: Record<number, string>;
   resumo: ResumoFinanceiro; // contador do cachê
+  deuCertoPendentes: number; // trabalhos esperando o "Deu certo?"
 };
 
 // Tela da agenda (só exibe; quem busca os dados é a page.tsx).
@@ -67,6 +68,29 @@ export function VisaoAgenda(props: DadosAgenda) {
       {/* Convite para instalar o app (some se já estiver instalado) e,
           depois, para ligar os avisos no celular */}
       <div className="mb-6 space-y-3 empty:hidden">
+        {/* "Deu certo?": trabalho de ontem para confirmar (vem primeiro) */}
+        {d.deuCertoPendentes > 0 && (
+          <Link
+            href="/confirmar"
+            className="flex items-center gap-3 rounded-2xl border border-destaque/50 bg-destaque/10 p-4 hover:bg-destaque/15"
+          >
+            <span aria-hidden="true" className="text-3xl">
+              🤝
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Deu certo?</span>
+              <span className="block text-sm leading-snug text-suave">
+                {d.deuCertoPendentes === 1
+                  ? "Você tem 1 trabalho pelo app pra confirmar."
+                  : `Você tem ${d.deuCertoPendentes} trabalhos pelo app pra confirmar.`}{" "}
+                Conta no seu perfil.
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-xl text-destaque">
+              ›
+            </span>
+          </Link>
+        )}
         <InstalarApp variante="destaque" />
         <AtivarAvisos variante="destaque" />
       </div>

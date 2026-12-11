@@ -1,7 +1,7 @@
 import { seloReputacao, textoExperiencia } from "@/lib/experiencia";
 
 // Selo de confiança + tempo de experiência, ex.:
-//   [★ Excelente · 12 trabalhos pelo app]  Toca há 15 anos
+//   [★ 12 trabalhos confirmados pelo app]  Toca há 15 anos
 //   [Novo no app]  Toca há 3 anos
 export function SeloMusico({
   trabalhos,

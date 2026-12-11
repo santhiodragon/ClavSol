@@ -2,7 +2,8 @@
 //  • "Toca há X anos" (ano em que começou)
 //  • vídeos tocando (links)
 //  • selo: "Novo no app" até o 1º trabalho confirmado; depois
-//    "Excelente · N trabalhos" (a reputação completa vem na próxima etapa)
+//    "N trabalhos confirmados" (quem chamou e quem tocou confirmaram no
+//    "Deu certo?" — só conta com os dois lados dizendo que sim)
 
 import { hojeSP } from "@/lib/datas";
 
@@ -24,7 +25,8 @@ export type Selo = { texto: string; novo: boolean };
 
 export function seloReputacao(trabalhos: number): Selo {
   if (trabalhos <= 0) return { texto: "Novo no app", novo: true };
-  return { texto: `Excelente · ${trabalhos} ${trabalhos === 1 ? "trabalho" : "trabalhos"} pelo app`, novo: false };
+  const rotulo = trabalhos === 1 ? "trabalho confirmado" : "trabalhos confirmados";
+  return { texto: `${trabalhos} ${rotulo} pelo app`, novo: false };
 }
 
 // Sites de vídeo/música aceitos (evita link estranho no perfil dos outros)

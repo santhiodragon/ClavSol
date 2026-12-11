@@ -2,7 +2,7 @@
 // e receber avisos no celular.
 // Não guarda nenhuma tela com dados (agenda, perfil…): tudo vem sempre da
 // internet. Só se a internet cair, mostra a página "sem conexão".
-const VERSAO = "ta-livre-v3";
+const VERSAO = "ta-livre-v4";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (evento) => {
@@ -34,6 +34,7 @@ self.addEventListener("fetch", (evento) => {
 function categoriaDo(aviso) {
   if (aviso.urgente) return "urgente";
   const etiqueta = String(aviso.etiqueta || "");
+  if (etiqueta.startsWith("deu_certo")) return "vespera"; // "Deu certo?" usa o ritmo do lembrete
   for (const c of ["vespera", "agenda", "chamada", "teste"]) if (etiqueta.startsWith(c)) return c;
   return "teste";
 }

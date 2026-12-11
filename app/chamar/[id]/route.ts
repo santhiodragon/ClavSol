@@ -1,7 +1,7 @@
 // "Chamar no WhatsApp": registra o clique (métrica) e abre a conversa com
 // a mensagem pronta. O número nunca aparece na página: só aqui, no servidor.
 import { NextResponse, type NextRequest } from "next/server";
-import { obterWhatsApp, registrarMetricaDepois } from "@/lib/dados";
+import { obterWhatsApp, registrarContatoDepois, registrarMetricaDepois } from "@/lib/dados";
 import { dataCurta, ehDataValida, ehHoraValida, faixaHorario } from "@/lib/datas";
 import { linkWhatsApp, mensagemFreela } from "@/lib/whatsapp";
 
@@ -26,6 +26,8 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/chama
   if (!contato) return NextResponse.redirect(`${origem}/musico/${id}`);
 
   await registrarMetricaDepois("clique_whatsapp", { para: id, data, inicio: horaInicio, instrumento, cidade });
+  // Chamou para uma data → no dia seguinte, os dois recebem o "Deu certo?"
+  if (ehDataValida(data)) await registrarContatoDepois(id, data, instrumento);
 
   const mensagem = mensagemFreela({
     nome: contato.nome,

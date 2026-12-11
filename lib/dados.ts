@@ -88,6 +88,47 @@ export const obterSomInstrumento = cache(async (): Promise<{ id: number | null; 
   return { id: null, nome: perfil.instrumento_nomes[0] || "Violão" };
 });
 
+// "Deu certo?": trabalhos esperando a MINHA confirmação
+export type ContatoPendente = {
+  id: string;
+  papel: "solicitante" | "musico"; // eu chamei / eu fui chamado
+  outro_id: string;
+  outro_nome: string;
+  outro_foto: string | null;
+  data_trabalho: string;
+  instrumento: string | null;
+};
+
+export async function contatosPendentes(): Promise<ContatoPendente[]> {
+  const supabase = await criarClienteServidor();
+  const { data } = await supabase.rpc("contatos_pendentes");
+  return (data ?? []) as ContatoPendente[];
+}
+
+// Registra "fulano chamou ciclano para tal data" (base do "Deu certo?").
+// Grava depois da resposta, como as métricas: o WhatsApp abre sem esperar.
+export async function registrarContatoDepois(musico: string, data: string, instrumento: string | null) {
+  try {
+    const supabase = await criarClienteServidor();
+    after(async () => {
+      try {
+        await supabase.rpc("registrar_contato", { p_musico: musico, p_data: data, p_instrumento: instrumento });
+      } catch {
+        // se falhar, só não pergunta o "Deu certo?" desse contato
+      }
+    });
+  } catch {
+    // idem
+  }
+}
+
+// Painel do dono: só a conta de administrador recebe "true"
+export async function souAdmin(): Promise<boolean> {
+  const supabase = await criarClienteServidor();
+  const { data } = await supabase.rpc("sou_admin");
+  return data === true;
+}
+
 // Quantos músicos a pessoa já trouxe pelo link de convite
 export async function meusConvidados(): Promise<number> {
   const supabase = await criarClienteServidor();
