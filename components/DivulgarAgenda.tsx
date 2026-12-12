@@ -12,6 +12,16 @@ import { ORDEM_TEMAS } from "@/lib/temasStory";
 
 const CHAVE_TEMA = "story-tema";
 
+// A arte é gerada no servidor (leva 1–2 s). Para a janela abrir já com
+// ela pronta, o app pede antes, sem ninguém ver (fica guardada 5 min).
+const pedidas = new Set<string>();
+function preCarregar(url: string) {
+  if (pedidas.has(url)) return;
+  pedidas.add(url);
+  const img = new Image();
+  img.src = url;
+}
+
 function temaSalvo() {
   try {
     const t = localStorage.getItem(CHAVE_TEMA);
@@ -35,7 +45,26 @@ export function DivulgarAgenda({ link, hoje, destaque = false }: { link: string;
   const origem = typeof window === "undefined" ? "" : window.location.origin;
   const linkCompleto = `${origem}/m/${link}`;
   const linkCurto = linkCompleto.replace(/^https?:\/\//, "");
-  const imagem = `/m/${link}/story?mes=${mes}&tema=${tema}`;
+  const urlStory = (m: string, t: string) => `/m/${link}/story?mes=${m}&tema=${t}`;
+  const imagem = urlStory(mes, tema);
+  // Última arte já pronta: fica na tela enquanto a nova (outra cor/mês) carrega
+  const [pronta, setPronta] = useState<string | null>(null);
+
+  // Ao abrir a agenda: já prepara a arte do tema e do mês de costume
+  useEffect(() => {
+    const t = window.setTimeout(() => preCarregar(urlStory(mes, temaSalvo())), 1200);
+    return () => window.clearTimeout(t);
+    // só na primeira vez
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Com a janela aberta e a arte atual pronta: prepara as outras cores e o outro mês
+  useEffect(() => {
+    if (!aberto || pronta !== imagem) return;
+    for (const t of ORDEM_TEMAS) preCarregar(urlStory(mes, t.id));
+    for (const m of [mesAtual, somarMeses(mesAtual, 1)]) preCarregar(urlStory(m, tema));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aberto, pronta, imagem]);
 
   useEffect(() => {
     if (!aberto) return;
@@ -139,13 +168,29 @@ export function DivulgarAgenda({ link, hoje, destaque = false }: { link: string;
 
             {/* Prévia do story */}
             <div className="mt-4 flex gap-4">
-              {/* eslint-disable-next-line @next/next/no-img-element -- imagem gerada na hora (muda com tema e mês) */}
-              <img
-                key={imagem}
-                src={imagem}
-                alt={`Prévia do story da agenda de ${nomeDoMes(mes)}`}
-                className="aspect-[9/16] w-[42%] shrink-0 rounded-xl border border-borda bg-fundo object-cover"
-              />
+              <div className="relative aspect-[9/16] w-[42%] shrink-0 overflow-hidden rounded-xl border border-borda bg-fundo">
+                {/* Arte anterior (fica até a nova chegar) */}
+                {pronta && pronta !== imagem && (
+                  // eslint-disable-next-line @next/next/no-img-element -- imagem gerada na hora
+                  <img src={pronta} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+                )}
+                {/* eslint-disable-next-line @next/next/no-img-element -- imagem gerada na hora (muda com tema e mês) */}
+                <img
+                  key={imagem}
+                  src={imagem}
+                  alt={`Prévia do story da agenda de ${nomeDoMes(mes)}`}
+                  onLoad={() => setPronta(imagem)}
+                  className={`absolute inset-0 h-full w-full object-cover motion-safe:transition-opacity motion-safe:duration-200 ${
+                    pronta === imagem ? "opacity-100" : "opacity-0"
+                  }`}
+                />
+                {pronta !== imagem && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-fundo/40" aria-live="polite">
+                    <span className="h-7 w-7 animate-spin rounded-full border-2 border-destaque/30 border-t-destaque" aria-hidden="true" />
+                    <span className="text-xs text-suave">Montando a arte…</span>
+                  </div>
+                )}
+              </div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">Mês</p>
                 <div className="mt-2 flex flex-col gap-2">

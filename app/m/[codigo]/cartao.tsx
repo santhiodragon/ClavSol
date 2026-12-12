@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { type DiaAgenda, diasLivres, situacaoDoDia } from "@/lib/agendaPublica";
 import { hojeSP, somarDias } from "@/lib/datas";
+import { LOGO_PNG } from "@/lib/logoImagem";
 
 // Desenho do cartão de prévia do link da agenda (usado pela opengraph-image)
 
@@ -13,7 +14,7 @@ const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
 export async function fotoEmbutida(url: string | null): Promise<string | null> {
   if (!url || !url.startsWith("https://")) return null;
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(2500) });
+    const r = await fetch(url, { signal: AbortSignal.timeout(2500), next: { revalidate: 86400 } });
     const tipo = r.headers.get("content-type") ?? "";
     if (!r.ok || !tipo.startsWith("image/")) return null;
     const bytes = Buffer.from(await r.arrayBuffer());
@@ -87,7 +88,11 @@ export function desenharCartao(
         {/* Rodapé */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: "auto" }}>
           <div style={{ fontSize: 30, color: COR.texto }}>Toque para ver os horários e pedir uma data</div>
-          <div style={{ fontSize: 40, fontWeight: 700, color: COR.ouro }}>Tá Livre?</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- imagem do cartão (next/og), não da página */}
+            <img src={LOGO_PNG} width={84} height={84} alt="" />
+            <div style={{ display: "flex", fontSize: 26, color: COR.suave }}>Tá Livre?</div>
+          </div>
         </div>
       </div>
     ),
