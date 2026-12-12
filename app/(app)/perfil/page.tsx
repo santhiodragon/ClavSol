@@ -6,7 +6,9 @@ import { InstalarApp } from "@/components/InstalarApp";
 import { ListaVideos } from "@/components/ListaVideos";
 import { SeloMusico } from "@/components/SeloMusico";
 import { listarInstrumentos, meuLinkAgenda, meusConvidados, obterMeuPerfil, obterSomInstrumento, souAdmin } from "@/lib/dados";
-import { CompartilharAgenda } from "@/components/CompartilharAgenda";
+import { DivulgarAgenda } from "@/components/DivulgarAgenda";
+import { hojeSP } from "@/lib/datas";
+import { ApelidoLink } from "./ApelidoLink";
 import { linkInstagram } from "@/lib/instagram";
 import { formatarWhatsApp } from "@/lib/whatsapp";
 import { sair } from "./actions";
@@ -108,16 +110,18 @@ export default async function MeuPerfilPagina() {
         <EscolhaSom instrumentos={instrumentos.map((i) => ({ id: i.id, nome: i.nome }))} atual={somInstrumento} />
       </div>
 
-      {/* Link "Tá livre?": a agenda que o músico manda para quem pergunta */}
+      {/* Divulgar a agenda: story pronto, link na bio e WhatsApp */}
       {codigoAgenda && (
-        <section className="mt-10">
-          <h2 className="text-lg font-semibold">Sua agenda pra mandar</h2>
+        <section className="mt-10" id="link">
+          <h2 className="text-lg font-semibold">Sua agenda na bio</h2>
           <p className="mt-1 text-sm leading-relaxed text-suave">
-            Perguntaram se você tá livre? Mande o link: a pessoa vê seus dias livres e pede a data no WhatsApp. Ela
-            vê só os horários ocupados — nunca o nome do show, o local ou o cachê.
+            Poste a arte do mês no story e deixe o link na bio: contratantes veem seus dias livres e pedem a data no
+            WhatsApp, sem precisar perguntar. Só aparecem os horários ocupados — nunca o nome do show, o local ou o
+            cachê.
           </p>
           <div className="mt-4 space-y-2">
-            <CompartilharAgenda codigo={codigoAgenda} destaque />
+            <DivulgarAgenda link={codigoAgenda.endereco} hoje={hojeSP()} destaque />
+            <ApelidoLink atual={codigoAgenda.apelido} sugestao={perfil.instagram} />
             <Link
               href={`/musico/${perfil.id}`}
               className="block py-2 text-center text-sm font-medium text-destaque underline-offset-4 hover:underline"

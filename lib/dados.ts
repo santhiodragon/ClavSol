@@ -394,11 +394,13 @@ export async function agendaDoMusico(id: string, inicio: string, fim: string): P
   return (data ?? []) as LinhaAgenda[];
 }
 
-// Código do MEU link de agenda (/m/<código>); cria na 1ª vez
-export async function meuLinkAgenda(): Promise<string | null> {
+// MEU link de agenda: código aleatório (sempre) + apelido (se escolhi).
+// "endereco" é o que vai no link: /m/<apelido> ou /m/<código>. Cria na 1ª vez.
+export async function meuLinkAgenda(): Promise<{ codigo: string; apelido: string | null; endereco: string } | null> {
   const supabase = await criarClienteServidor();
-  const { data } = await supabase.rpc("meu_link_agenda");
-  return typeof data === "string" ? data : null;
+  const { data } = await supabase.rpc("meu_link_agenda_completo").maybeSingle<{ codigo: string; apelido: string | null }>();
+  if (!data?.codigo) return null;
+  return { ...data, endereco: data.apelido ?? data.codigo };
 }
 
 // Registra uma métrica de uso. Nunca derruba a página se falhar.

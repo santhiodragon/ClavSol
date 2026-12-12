@@ -61,7 +61,7 @@ export default async function Agenda({ searchParams }: PageProps<"/agenda">) {
       nomesCidades={Object.fromEntries(cidades.map((c) => [c.id, c.nome]))}
       resumo={resumo}
       deuCertoPendentes={pendentes.length}
-      codigoAgenda={codigoAgenda}
+      codigoAgenda={codigoAgenda?.endereco ?? null}
     />
   );
 }

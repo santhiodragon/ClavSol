@@ -20,7 +20,8 @@ export type PerfilDoLink = {
   instrumentos: string[];
 };
 
-export const CODIGO = /^[A-Za-z0-9_-]{10}$/;
+// Código aleatório (10) ou apelido escolhido (3 a 30)
+export const CODIGO = /^[A-Za-z0-9_.-]{3,30}$/;
 
 // cache(): a página e a prévia do WhatsApp pedem a mesma coisa uma vez só
 export const agendaDoLink = cache(

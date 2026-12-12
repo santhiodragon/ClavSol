@@ -62,8 +62,9 @@ export default function Privacidade() {
           <li>
             <strong>Link da sua agenda:</strong> se você compartilhar o link, quem receber vê (sem precisar
             entrar no app) seu nome, foto, instrumentos, cidade, vídeos, Instagram e os horários ocupados, e
-            pode te chamar no WhatsApp por um botão. Só quem tem o link consegue abrir; ele não aparece no
-            Google.
+            pode te chamar no WhatsApp por um botão. O link não aparece no Google. Se você der um nome ao link
+            (ex.: /m/seunome, para a bio do Instagram), qualquer pessoa que souber esse nome consegue abrir —
+            dá para tirar o nome quando quiser.
           </li>
           <li>Visitantes sem login não veem nenhum dado, a não ser pelo link que você mesmo compartilhar.</li>
           <li>Não vendemos nem compartilhamos seus dados com anunciantes.</li>

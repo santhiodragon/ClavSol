@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AtivarAvisos } from "@/components/AtivarAvisos";
-import { CompartilharAgenda } from "@/components/CompartilharAgenda";
+import { DivulgarAgenda } from "@/components/DivulgarAgenda";
 import { InstalarApp } from "@/components/InstalarApp";
 import { preCarregarAmostras } from "@/lib/amostras";
 import { lembrarInstrumento, showConfirmado, showPendente } from "@/lib/sons";
@@ -119,10 +119,10 @@ export function VisaoAgenda(props: DadosAgenda) {
         </Link>
       </div>
 
-      {/* Link "Tá livre?": quem recebe vê os dias livres e pede a data */}
+      {/* Divulgar: story pronto, link pra bio e WhatsApp */}
       {d.codigoAgenda && (
         <div className="mt-5">
-          <CompartilharAgenda codigo={d.codigoAgenda} />
+          <DivulgarAgenda link={d.codigoAgenda} hoje={d.hoje} />
         </div>
       )}
 

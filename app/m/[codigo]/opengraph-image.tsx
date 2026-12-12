@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { montarDias } from "@/lib/agendaPublica";
 import { hojeSP, somarDias } from "@/lib/datas";
-import { desenharCartao, TAMANHO } from "./cartao";
+import { desenharCartao, fotoEmbutida, TAMANHO } from "./cartao";
 import { agendaDoLink } from "./dados";
 
 // Cartão que aparece quando o link da agenda é colado no WhatsApp:
@@ -11,21 +11,6 @@ import { agendaDoLink } from "./dados";
 export const alt = "Agenda no Tá Livre?";
 export const size = TAMANHO;
 export const contentType = "image/png";
-
-// Foto do Google como imagem embutida (se não vier em 2,5 s, usa as iniciais)
-async function fotoEmbutida(url: string | null): Promise<string | null> {
-  if (!url || !url.startsWith("https://")) return null;
-  try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(2500) });
-    const tipo = r.headers.get("content-type") ?? "";
-    if (!r.ok || !tipo.startsWith("image/")) return null;
-    const bytes = Buffer.from(await r.arrayBuffer());
-    if (bytes.length > 2_000_000) return null;
-    return `data:${tipo};base64,${bytes.toString("base64")}`;
-  } catch {
-    return null;
-  }
-}
 
 export default async function Imagem({ params }: { params: Promise<{ codigo: string }> }) {
   const { codigo } = await params;

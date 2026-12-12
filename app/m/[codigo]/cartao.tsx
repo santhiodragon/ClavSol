@@ -9,6 +9,21 @@ const size = TAMANHO;
 const COR = { fundo: "#0f0d0b", cartao: "#1a1714", borda: "#2e2925", texto: "#f5efe6", suave: "#a89f94", ouro: "#f5b83d", livre: "#4ade80" };
 const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
 
+// Foto do Google como imagem embutida (se não vier em 2,5 s, usa as iniciais)
+export async function fotoEmbutida(url: string | null): Promise<string | null> {
+  if (!url || !url.startsWith("https://")) return null;
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(2500) });
+    const tipo = r.headers.get("content-type") ?? "";
+    if (!r.ok || !tipo.startsWith("image/")) return null;
+    const bytes = Buffer.from(await r.arrayBuffer());
+    if (bytes.length > 2_000_000) return null;
+    return `data:${tipo};base64,${bytes.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
 export function desenharCartao(
   perfil: { nome: string; instrumentos: string[] },
   dias: Record<string, DiaAgenda>,
